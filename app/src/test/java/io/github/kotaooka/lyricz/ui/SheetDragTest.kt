@@ -66,4 +66,9 @@ class SheetDragTest {
     fun `歌詞が上に余った分はシートを動かさない`() {
         assertEquals(0f, SheetDrag.afterScroll(delta = -30f))
     }
+
+    @Test
+    fun `下に引いてから上に払うと全画面にせず元に戻す`() {
+        assertEquals(SheetSettle.Stay, SheetDrag.settle(offset = 200f, velocity = -1500f, sheetPx = sheet))
+    }
 }

@@ -321,7 +321,7 @@ private fun ControlBar(
                     delay(500)
                 }
             }
-            var dragging by remember(track) { mutableStateOf<Float?>(null) }
+            var dragging by remember(track.query) { mutableStateOf<Float?>(null) }
             val fraction = dragging ?: (position.toFloat() / duration).coerceIn(0f, 1f)
             SeekBar(
                 fraction = fraction,

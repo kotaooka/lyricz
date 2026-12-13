@@ -45,10 +45,18 @@ class LyricsTranslator(
         if (filled.isEmpty()) return TranslationOutcome.Done(lines.map { "" })
         return try {
             val byScript = filled.associateWith { scriptOf(lines[it]) }
-            val rest = filled.filter { byScript[it] == null }
-            val restLanguage = if (rest.isEmpty()) UNKNOWN else detector.detect(rest.joinToString("\n") { lines[it] }.take(SAMPLE_LENGTH))
-            val sources = filled.associateWith { byScript[it] ?: restLanguage }
-            if (sources.values.all { it == target }) return TranslationOutcome.AlreadyInTarget
+            val hasKana = byScript.values.any { it == JAPANESE }
+            val restLanguage = detectTogether(filled.filter { byScript[it] == null }, lines)
+            val hanLanguage = if (hasKana) JAPANESE else detectTogether(filled.filter { byScript[it] == HAN }, lines)
+            val sources = filled.associateWith {
+                when (val script = byScript[it]) {
+                    null -> restLanguage
+                    HAN -> hanLanguage
+                    else -> script
+                }
+            }
+            val known = sources.values.filter { it != UNKNOWN }
+            if (known.isNotEmpty() && known.all { it == target }) return TranslationOutcome.AlreadyInTarget
             val groups = sources.entries
                 .filter { (_, source) -> source != target && source != UNKNOWN && engine.supports(source) }
                 .groupBy({ it.value }, { it.key })
@@ -66,18 +74,24 @@ class LyricsTranslator(
         }
     }
 
-    private fun scriptOf(line: String): String? = when {
-        line.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HANGUL } -> "ko"
-        line.any {
-            val script = Character.UnicodeScript.of(it.code)
-            script == Character.UnicodeScript.HIRAGANA || script == Character.UnicodeScript.KATAKANA
-        } -> "ja"
-        else -> null
+    private suspend fun detectTogether(indices: List<Int>, lines: List<String>): String =
+        if (indices.isEmpty()) UNKNOWN else detector.detect(indices.joinToString("\n") { lines[it] }.take(SAMPLE_LENGTH))
+
+    private fun scriptOf(line: String): String? {
+        val scripts = line.map { Character.UnicodeScript.of(it.code) }
+        return when {
+            Character.UnicodeScript.HANGUL in scripts -> "ko"
+            Character.UnicodeScript.HIRAGANA in scripts || Character.UnicodeScript.KATAKANA in scripts -> JAPANESE
+            Character.UnicodeScript.HAN in scripts && Character.UnicodeScript.LATIN !in scripts -> HAN
+            else -> null
+        }
     }
 
     private companion object {
         const val SAMPLE_LENGTH = 600
         const val UNKNOWN = "und"
+        const val JAPANESE = "ja"
+        const val HAN = "han"
     }
 }
 

@@ -247,4 +247,27 @@ class LyricsViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf("en"), translator.targets)
     }
+
+    @Test
+    fun `言語を切り替えると新しい言語で訳し直す`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.toggleTranslation()
+        advanceUntilIdle()
+        target = "en"
+        vm.checkTranslationTarget()
+        advanceUntilIdle()
+        assertEquals(listOf("ja", "en"), translator.targets)
+    }
+
+    @Test
+    fun `言語が変わらなければ訳し直さない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.toggleTranslation()
+        advanceUntilIdle()
+        vm.checkTranslationTarget()
+        advanceUntilIdle()
+        assertEquals(listOf("ja"), translator.targets)
+    }
 }

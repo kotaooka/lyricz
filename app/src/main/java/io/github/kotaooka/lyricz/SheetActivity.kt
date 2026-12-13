@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,6 +51,7 @@ import io.github.kotaooka.lyricz.ui.Screen
 import io.github.kotaooka.lyricz.ui.SheetDrag
 import io.github.kotaooka.lyricz.ui.SheetSettle
 import io.github.kotaooka.lyricz.ui.theme.LyriczTheme
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -65,6 +68,8 @@ class SheetActivity : ComponentActivity() {
                 KeepScreenOn(settings.keepScreenOn && state.screen == Screen.Track)
                 val scope = rememberCoroutineScope()
                 var offset by remember { mutableFloatStateOf(0f) }
+                var settleJob by remember { mutableStateOf<Job?>(null) }
+                LaunchedEffect(Unit) { vm.checkTranslationTarget() }
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val density = LocalDensity.current
                     val fullPx = with(density) { maxHeight.toPx() }
@@ -72,7 +77,8 @@ class SheetActivity : ComponentActivity() {
                     val maxGrow = fullPx - sheetPx
                     val flingPx = with(density) { 400.dp.toPx() }
                     fun settle(velocity: Float) {
-                        scope.launch {
+                        settleJob?.cancel()
+                        settleJob = scope.launch {
                             when (SheetDrag.settle(offset, velocity, sheetPx, flingPx)) {
                                 SheetSettle.Expand -> {
                                     animate(offset, -maxGrow, animationSpec = tween(200)) { value, _ -> offset = value }
@@ -92,6 +98,7 @@ class SheetActivity : ComponentActivity() {
                         object : NestedScrollConnection {
                             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                                 if (source != NestedScrollSource.UserInput) return Offset.Zero
+                                settleJob?.cancel()
                                 val used = SheetDrag.beforeScroll(offset, available.y, maxGrow)
                                 offset += used
                                 return Offset(0f, used)
@@ -105,7 +112,7 @@ class SheetActivity : ComponentActivity() {
                             }
 
                             override suspend fun onPreFling(available: Velocity): Velocity {
-                                if (offset == 0f) return Velocity.Zero
+                                if (offset == 0f || settleJob?.isActive == true) return Velocity.Zero
                                 settle(available.y)
                                 return available
                             }
@@ -129,6 +136,7 @@ class SheetActivity : ComponentActivity() {
                             .draggable(
                                 orientation = Orientation.Vertical,
                                 state = rememberDraggableState { delta -> offset = (offset + delta).coerceAtLeast(-maxGrow) },
+                                onDragStarted = { settleJob?.cancel() },
                                 onDragStopped = { velocity -> settle(velocity) },
                             )
                             .testTag("sheet"),

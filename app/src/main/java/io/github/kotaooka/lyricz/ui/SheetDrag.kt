@@ -7,7 +7,7 @@ object SheetDrag {
     private const val DISMISS_FRACTION = 0.25f
 
     fun settle(offset: Float, velocity: Float, sheetPx: Float, flingPx: Float = 1000f): SheetSettle = when {
-        velocity < -flingPx -> SheetSettle.Expand
+        velocity < -flingPx -> if (offset > 0f) SheetSettle.Stay else SheetSettle.Expand
         velocity > flingPx -> if (offset < 0f) SheetSettle.Stay else SheetSettle.Dismiss
         offset < -sheetPx * EXPAND_FRACTION -> SheetSettle.Expand
         offset > sheetPx * DISMISS_FRACTION -> SheetSettle.Dismiss

@@ -63,6 +63,7 @@ class LyricsViewModel(
     val state: StateFlow<LyricsUiState> = _state.asStateFlow()
 
     private var translationWanted = false
+    private var translatedTarget: String? = null
     private var loadedQuery: TrackQuery? = null
     private var loadJob: Job? = null
     private var translateJob: Job? = null
@@ -87,6 +88,10 @@ class LyricsViewModel(
     fun seekTo(fraction: Float) {
         val duration = _state.value.track?.durationMs?.takeIf { it > 0 } ?: return
         feed.send(PlayerCommand.SeekTo((duration * fraction.coerceIn(0f, 1f)).toLong()))
+    }
+
+    fun checkTranslationTarget() {
+        if (translationWanted && translatedTarget != null && translatedTarget != translationTarget()) translateCurrent()
     }
 
     fun toggleSync() = _state.update { it.copy(syncEnabled = !it.syncEnabled) }
@@ -141,8 +146,10 @@ class LyricsViewModel(
         }
         translateJob?.cancel()
         _state.update { it.copy(translation = Translation.Working) }
+        val target = translationTarget()
+        translatedTarget = target
         translateJob = viewModelScope.launch {
-            val outcome = translator.translate(lines, translationTarget()) {
+            val outcome = translator.translate(lines, target) {
                 _state.update { it.copy(translation = Translation.Downloading) }
             }
             val translation = when (outcome) {

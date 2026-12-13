@@ -125,4 +125,25 @@ class LyricsTranslatorTest {
         assertEquals("en", TranslationTarget.of(Locale.US))
         assertEquals("en", TranslationTarget.of(Locale.KOREA))
     }
+
+    @Test
+    fun `日本語の歌詞に言語の分からない掛け声が混ざっても訳さない`() = runTest {
+        val outcome = LyricsTranslator(FakeDetector { "und" }, FakeEngine()).translate(listOf("夜の街を走る", "la la la"), target = "ja") {}
+        assertEquals(TranslationOutcome.AlreadyInTarget, outcome)
+    }
+
+    @Test
+    fun `かなのある歌詞では漢字だけの行も日本語として訳さない`() = runTest {
+        val engine = FakeEngine(supported = setOf("en", "zh", "ja"))
+        val outcome = LyricsTranslator(FakeDetector { "zh" }, engine).translate(listOf("夜の街を走る", "永遠", "Running tonight"), target = "ja") {}
+        assertEquals(TranslationOutcome.Done(listOf("", "", "[zh>ja]Running tonight")), outcome)
+    }
+
+    @Test
+    fun `漢字だけの行は英語の行と分けて判定する`() = runTest {
+        val detector = FakeDetector { if (it.any { c -> c in 'a'..'z' }) "en" else "zh" }
+        val outcome = LyricsTranslator(detector, FakeEngine(supported = setOf("en", "zh", "ja"))).translate(listOf("我爱你", "Running tonight"), target = "ja") {}
+        assertEquals(TranslationOutcome.Done(listOf("[zh>ja]我爱你", "[en>ja]Running tonight")), outcome)
+        assertEquals(listOf("Running tonight", "我爱你"), detector.asked)
+    }
 }

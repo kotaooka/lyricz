@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
                         settingsRequested.value = false
                     }
                 }
+                LaunchedEffect(Unit) { vm.checkTranslationTarget() }
                 val update by app.updates.state.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) {
                     val saved = app.settings.load()
