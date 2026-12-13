@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
                                 app.appScope.launch { app.translationEngine.deleteModels() }
                                 Toast.makeText(this, R.string.models_deleted, Toast.LENGTH_SHORT).show()
                             },
+                            onClearSeekBlocked = { app.appScope.launch { app.settings.clearSeekBlocked() } },
                         )
                     }
                     state.screen == Screen.NeedsAccess -> PermissionScreen()
@@ -128,6 +129,7 @@ fun lyricsViewModelFactory(app: LyriczApp) = viewModelFactory {
             translator = app.translator,
             translateByDefault = app.settings.translateByDefault,
             translationTarget = { TranslationTarget.of(java.util.Locale.getDefault()) },
+            seekMemory = app.settings,
         )
     }
 }

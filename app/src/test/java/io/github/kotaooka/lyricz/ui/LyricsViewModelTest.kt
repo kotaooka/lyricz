@@ -99,6 +99,13 @@ class LyricsViewModelTest {
     private val searches = mutableListOf<String>()
     private var searchResult: SearchResult = SearchResult.Found(listOf(candidate))
 
+    private val seekMemory = object : SeekMemory {
+        override val blocked = MutableStateFlow(emptySet<String>())
+        override suspend fun block(packageName: String) {
+            blocked.value = blocked.value + packageName
+        }
+    }
+
     private fun viewModel() = LyricsViewModel(
         feed,
         LyricsRepository(source, store, search = { searches += it; searchResult }),
@@ -106,6 +113,7 @@ class LyricsViewModelTest {
         defaultTranslation,
         { target },
         { dispatcher.scheduler.currentTime },
+        seekMemory,
     )
 
     private fun song(title: String = "Paper Moons Over Lisbon", position: Long = 60_000) = NowPlaying(
@@ -512,5 +520,39 @@ class LyricsViewModelTest {
         play(song("Paper Moons (feat. Mara Vale)").copy(artist = "The Harbor Lights, Mara Vale"))
         vm.openSearch()
         assertEquals("Paper Moons The Harbor Lights, Mara Vale", vm.state.value.search?.text)
+    }
+
+    @Test
+    fun `シークできないと覚えているアプリでは最初からシークを止める`() = runTest(dispatcher) {
+        seekMemory.blocked.value = setOf("com.qobuz.music")
+        val vm = viewModel()
+        play(song())
+        assertEquals(true, vm.state.value.seekUnsupported)
+        vm.seekToLine(0)
+        assertEquals(emptyList<PlayerCommand>(), feed.sent)
+        assertEquals(Notice.SeekUnsupported, vm.state.value.notice)
+    }
+
+    @Test
+    fun `シークできないと分かったアプリを覚える`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        repeat(2) {
+            vm.seekToLine(0)
+            advanceTimeBy(4_000)
+        }
+        assertEquals(setOf("com.qobuz.music"), seekMemory.blocked.value)
+    }
+
+    @Test
+    fun `記録が消えたらまたシークを送る`() = runTest(dispatcher) {
+        seekMemory.blocked.value = setOf("com.qobuz.music")
+        val vm = viewModel()
+        play(song())
+        seekMemory.blocked.value = emptySet()
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.seekUnsupported)
+        vm.seekToLine(0)
+        assertEquals(1, feed.sent.filterIsInstance<PlayerCommand.SeekTo>().size)
     }
 }

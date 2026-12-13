@@ -76,4 +76,7 @@
     <string name="timing_earlier_short">早く</string>
     <string name="timing_later_short">遅く</string>
     <string name="seek_unsupported">このアプリは Lyricz からのシークを受け付けません。再生位置は音楽アプリで変えてください</string>
+    <string name="seek_blocked_title">シークできないアプリ</string>
+    <string name="seek_blocked_body">Lyricz からのシークを受け付けないと分かったアプリ：%1$s。これらのアプリでは再生位置のバーを位置の表示だけにします</string>
+    <string name="seek_blocked_clear">シークの記録を消す</string>
 </resources>

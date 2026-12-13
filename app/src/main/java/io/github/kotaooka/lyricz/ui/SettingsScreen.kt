@@ -48,6 +48,7 @@ fun SettingsScreen(
     onAutoUpdateCheck: (Boolean) -> Unit,
     onCheckUpdate: () -> Unit,
     onDeleteModels: () -> Unit,
+    onClearSeekBlocked: () -> Unit = {},
 ) {
     val context = LocalContext.current
     Column(
@@ -68,6 +69,14 @@ fun SettingsScreen(
             SwitchRow(stringResource(R.string.translate_default), stringResource(R.string.translate_default_body), settings.translateByDefault, onTranslateByDefault)
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 OutlinedButton(onClick = onDeleteModels, modifier = Modifier.heightIn(min = 44.dp).testTag("delete_models")) { Text(stringResource(R.string.delete_models), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
+            }
+            if (settings.seekBlocked.isNotEmpty()) {
+                InfoRow(stringResource(R.string.seek_blocked_title), stringResource(R.string.seek_blocked_body, settings.seekBlocked.sorted().joinToString("、")))
+                Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                    OutlinedButton(onClick = onClearSeekBlocked, modifier = Modifier.heightIn(min = 44.dp).testTag("clear_seek_blocked")) {
+                        Text(stringResource(R.string.seek_blocked_clear), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
+                    }
+                }
             }
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             InfoRow(stringResource(R.string.version), "v$versionName")

@@ -77,4 +77,7 @@
     <string name="timing_earlier_short">Earlier</string>
     <string name="timing_later_short">Later</string>
     <string name="seek_unsupported">This app doesn\'t accept seeking from Lyricz. Change the position in your music app</string>
+    <string name="seek_blocked_title">Apps that can\'t seek</string>
+    <string name="seek_blocked_body">Apps found not to accept seeking from Lyricz: %1$s. For these apps the position bar only shows the position</string>
+    <string name="seek_blocked_clear">Clear seek record</string>
 </resources>
