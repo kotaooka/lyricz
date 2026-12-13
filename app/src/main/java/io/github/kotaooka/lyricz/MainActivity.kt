@@ -1,23 +1,85 @@
 package io.github.kotaooka.lyricz
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.kotaooka.lyricz.ui.LyricsScreen
+import io.github.kotaooka.lyricz.ui.LyricsViewModel
+import io.github.kotaooka.lyricz.ui.PermissionScreen
+import io.github.kotaooka.lyricz.ui.Screen
+import io.github.kotaooka.lyricz.ui.SettingsScreen
+import io.github.kotaooka.lyricz.ui.theme.LyriczTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val app = application as LyriczApp
         setContent {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Lyricz")
+            LyriczTheme {
+                val vm: LyricsViewModel = viewModel(factory = lyricsViewModelFactory(app))
+                val state by vm.state.collectAsStateWithLifecycle()
+                val settings by app.settings.settings.collectAsStateWithLifecycle()
+                var showSettings by rememberSaveable { mutableStateOf(false) }
+                KeepScreenOn(settings.keepScreenOn && state.screen == Screen.Track && !showSettings)
+                when {
+                    showSettings -> {
+                        BackHandler { showSettings = false }
+                        SettingsScreen(
+                            settings = settings,
+                            versionName = BuildConfig.VERSION_NAME,
+                            onBack = { showSettings = false },
+                            onKeepScreenOn = { app.appScope.launch { app.settings.setKeepScreenOn(it) } },
+                            onTranslateByDefault = { app.appScope.launch { app.settings.setTranslateByDefault(it) } },
+                            onDeleteModels = {
+                                app.appScope.launch { app.translator.deleteModels() }
+                                Toast.makeText(this, R.string.models_deleted, Toast.LENGTH_SHORT).show()
+                            },
+                        )
+                    }
+                    state.screen == Screen.NeedsAccess -> PermissionScreen()
+                    else -> LyricsScreen(
+                        state = state,
+                        onRetry = vm::retry,
+                        onToggleTranslation = vm::toggleTranslation,
+                        onToggleSync = vm::toggleSync,
+                        onOpenSettings = { showSettings = true },
+                    )
+                }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as LyriczApp).feed.refresh()
+    }
+}
+
+fun lyricsViewModelFactory(app: LyriczApp) = viewModelFactory {
+    initializer { LyricsViewModel(app.feed, app.repository, app.translator, app.settings.translateByDefault) }
+}
+
+@Composable
+fun KeepScreenOn(on: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(on) {
+        view.keepScreenOn = on
+        onDispose { view.keepScreenOn = false }
     }
 }
