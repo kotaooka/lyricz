@@ -5,7 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,21 +24,30 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kotaooka.lyricz.ui.LyricsScreen
 import io.github.kotaooka.lyricz.ui.LyricsViewModel
 import io.github.kotaooka.lyricz.ui.Screen
+import io.github.kotaooka.lyricz.ui.SheetDrag
+import io.github.kotaooka.lyricz.ui.SheetSettle
 import io.github.kotaooka.lyricz.ui.theme.LyriczTheme
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -55,42 +64,72 @@ class SheetActivity : ComponentActivity() {
                 val settings by app.settings.settings.collectAsStateWithLifecycle()
                 KeepScreenOn(settings.keepScreenOn && state.screen == Screen.Track)
                 val scope = rememberCoroutineScope()
-                val drag = remember { Animatable(0f) }
+                var offset by remember { mutableFloatStateOf(0f) }
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val fullPx = with(LocalDensity.current) { maxHeight.toPx() }
+                    val density = LocalDensity.current
+                    val fullPx = with(density) { maxHeight.toPx() }
                     val sheetPx = fullPx * 0.6f
+                    val maxGrow = fullPx - sheetPx
+                    val flingPx = with(density) { 400.dp.toPx() }
+                    fun settle(velocity: Float) {
+                        scope.launch {
+                            when (SheetDrag.settle(offset, velocity, sheetPx, flingPx)) {
+                                SheetSettle.Expand -> {
+                                    animate(offset, -maxGrow, animationSpec = tween(200)) { value, _ -> offset = value }
+                                    startActivity(Intent(this@SheetActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    finish()
+                                    overrideTransitionNone()
+                                }
+                                SheetSettle.Dismiss -> {
+                                    animate(offset, sheetPx, animationSpec = tween(200)) { value, _ -> offset = value }
+                                    finish()
+                                }
+                                SheetSettle.Stay -> animate(offset, 0f, animationSpec = tween(250)) { value, _ -> offset = value }
+                            }
+                        }
+                    }
+                    val nested = remember(sheetPx, maxGrow, flingPx) {
+                        object : NestedScrollConnection {
+                            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                                val used = SheetDrag.beforeScroll(offset, available.y, maxGrow)
+                                offset += used
+                                return Offset(0f, used)
+                            }
+
+                            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                                val used = SheetDrag.afterScroll(available.y)
+                                offset += used
+                                return Offset(0f, used)
+                            }
+
+                            override suspend fun onPreFling(available: Velocity): Velocity {
+                                if (offset == 0f) return Velocity.Zero
+                                settle(available.y)
+                                return available
+                            }
+                        }
+                    }
                     Box(
                         Modifier
                             .fillMaxSize()
                             .background(Color.Black.copy(alpha = 0.45f))
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { finish() },
                     )
-                    val grow = (-drag.value).coerceAtLeast(0f)
+                    val grow = (-offset).coerceAtLeast(0f)
                     Box(
                         Modifier
                             .align(Alignment.BottomCenter)
-                            .offset { IntOffset(0, drag.value.coerceAtLeast(0f).roundToInt()) }
+                            .offset { IntOffset(0, offset.coerceAtLeast(0f).roundToInt()) }
                             .fillMaxWidth()
-                            .height(with(LocalDensity.current) { (sheetPx + grow).toDp() })
+                            .height(with(density) { (sheetPx + grow).toDp() })
                             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                            .nestedScroll(nested)
                             .draggable(
                                 orientation = Orientation.Vertical,
-                                state = rememberDraggableState { delta -> scope.launch { drag.snapTo(drag.value + delta) } },
-                                onDragStopped = { velocity ->
-                                    when {
-                                        drag.value < -sheetPx * 0.25f || velocity < -1500f -> {
-                                            drag.animateTo(-(fullPx - sheetPx), tween(300))
-                                            startActivity(Intent(this@SheetActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                            finish()
-                                            overrideTransitionNone()
-                                        }
-                                        drag.value > sheetPx * 0.3f || velocity > 1500f -> {
-                                            drag.animateTo(sheetPx, tween(250))
-                                            finish()
-                                        }
-                                        else -> drag.animateTo(0f, tween(250))
-                                    }
-                                },
+                                state = rememberDraggableState { delta -> offset = (offset + delta).coerceAtLeast(-maxGrow) },
+                                onDragStopped = { velocity -> settle(velocity) },
                             )
                             .testTag("sheet"),
                     ) {
