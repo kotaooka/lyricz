@@ -1,0 +1,114 @@
+package io.github.kotaooka.lyricz
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+
+class DebugPlayerActivity : Activity() {
+    private lateinit var session: MediaSession
+    private lateinit var label: TextView
+    private var title = DemoSong.TITLE
+    private var playing = true
+    private var basePosition = 58_000L
+    private var baseAt = SystemClock.elapsedRealtime()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        session = MediaSession(this, "lyricz-debug").apply { isActive = true }
+        label = TextView(this).apply { textSize = 16f }
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(48, 48, 48, 48)
+            addView(label)
+            addButton("時刻つきの架空の曲") { switchTo(DemoSong.TITLE) }
+            addButton("時刻なしの架空の曲") { switchTo(DemoSong.PLAIN_TITLE) }
+            addButton("見つからない架空の曲") { switchTo(DemoSong.MISSING_TITLE) }
+            addButton("再生／一時停止") { togglePlay() }
+            addButton("10 秒進める") { seekBy(10_000) }
+            addButton("最初へ") { seekTo(0) }
+        }
+        setContentView(layout)
+        publish()
+    }
+
+    private fun LinearLayout.addButton(text: String, onClick: () -> Unit) {
+        addView(Button(context).apply {
+            this.text = text
+            setOnClickListener { onClick() }
+        })
+    }
+
+    private fun currentPosition(): Long =
+        if (playing) basePosition + (SystemClock.elapsedRealtime() - baseAt) else basePosition
+
+    private fun switchTo(newTitle: String) {
+        title = newTitle
+        seekTo(58_000)
+    }
+
+    private fun togglePlay() {
+        basePosition = currentPosition()
+        baseAt = SystemClock.elapsedRealtime()
+        playing = !playing
+        publish()
+    }
+
+    private fun seekBy(delta: Long) = seekTo(currentPosition() + delta)
+
+    private fun seekTo(position: Long) {
+        basePosition = position.coerceIn(0, DemoSong.DURATION_MS)
+        baseAt = SystemClock.elapsedRealtime()
+        publish()
+    }
+
+    private fun publish() {
+        session.setMetadata(
+            MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, DemoSong.ARTIST)
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, DemoSong.ALBUM)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, DemoSong.DURATION_MS)
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork())
+                .build(),
+        )
+        session.setPlaybackState(
+            PlaybackState.Builder()
+                .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO)
+                .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, basePosition, if (playing) 1f else 0f, baseAt)
+                .build(),
+        )
+        label.text = "テスト用の再生：$title（${if (playing) "再生中" else "一時停止"}）"
+    }
+
+    private fun artwork(): Bitmap {
+        val size = 600
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bitmap)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val u = size / 100f
+        c.drawColor(0xFF0F3B44.toInt())
+        p.color = 0xFF0A2A31.toInt(); c.drawRect(0f, 62 * u, size.toFloat(), size.toFloat(), p)
+        p.color = 0xFF134A55.toInt()
+        c.drawPath(Path().apply { moveTo(0f, 70 * u); quadTo(25 * u, 64 * u, 50 * u, 70 * u); quadTo(75 * u, 76 * u, 100 * u, 70 * u); lineTo(100 * u, 100 * u); lineTo(0f, 100 * u); close() }, p)
+        p.color = 0xFFE9873A.toInt(); c.drawCircle(64 * u, 34 * u, 15 * u, p)
+        p.color = 0xFFE9DCC4.toInt(); p.strokeWidth = 0.6f * u; c.drawLine(64 * u, 0f, 64 * u, 19 * u, p)
+        return bitmap
+    }
+
+    override fun onDestroy() {
+        session.release()
+        super.onDestroy()
+    }
+}

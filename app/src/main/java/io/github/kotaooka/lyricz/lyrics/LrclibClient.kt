@@ -1,0 +1,125 @@
+package io.github.kotaooka.lyricz.lyrics
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
+import kotlin.math.abs
+import kotlin.math.roundToLong
+import kotlin.random.Random
+
+class LrclibClient(
+    private val baseUrl: HttpUrl,
+    private val http: OkHttpClient,
+    private val userAgent: String,
+    private val sleeper: suspend (Long) -> Unit = { delay(it) },
+    private val jitter: (Long) -> Long = { Random.nextLong(0, it * 3 / 10 + 1) },
+) : LyricsSource {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override suspend fun fetch(query: TrackQuery): LyricsResult {
+        val album = query.album?.takeIf { it.isNotBlank() }
+        val duration = durationSeconds(query)
+        if (album == null || duration == null) return search(query)
+        val getUrl = baseUrl.newBuilder()
+            .addPathSegments("api/get")
+            .addQueryParameter("track_name", query.title)
+            .addQueryParameter("artist_name", query.artist)
+            .addQueryParameter("album_name", album)
+            .addQueryParameter("duration", duration.toString())
+            .build()
+        return when (val got = send(getUrl)) {
+            is Reply.Ok -> decodeRecord(got.body)?.let { LyricsResult.Found(it) } ?: search(query)
+            Reply.Missing -> search(query)
+            is Reply.Fail -> LyricsResult.Failed(got.reason)
+        }
+    }
+
+    private suspend fun search(query: TrackQuery): LyricsResult {
+        val url = baseUrl.newBuilder()
+            .addPathSegments("api/search")
+            .addQueryParameter("track_name", query.title)
+            .addQueryParameter("artist_name", query.artist)
+            .build()
+        return when (val got = send(url)) {
+            is Reply.Ok -> {
+                val records = runCatching { json.decodeFromString<List<Record>>(got.body) }.getOrDefault(emptyList())
+                val wanted = query.durationMs?.let { it / 1000.0 }
+                records
+                    .filter { wanted == null || it.duration == null || abs(it.duration - wanted) <= 2.0 }
+                    .firstNotNullOfOrNull { it.toLyrics() }
+                    ?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
+            }
+            Reply.Missing -> LyricsResult.NotFound
+            is Reply.Fail -> LyricsResult.Failed(got.reason)
+        }
+    }
+
+    private suspend fun send(url: HttpUrl): Reply {
+        repeat(MAX_ATTEMPTS) { attempt ->
+            val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
+            val outcome = try {
+                withContext(Dispatchers.IO) {
+                    http.newCall(request).execute().use { response ->
+                        when (response.code) {
+                            200 -> Reply.Ok(response.body.string())
+                            400, 404 -> Reply.Missing
+                            429, 503 -> Busy(retryAfterMs(response.header("Retry-After")))
+                            else -> Reply.Fail(LyricsResult.Failed.Reason.Server)
+                        }
+                    }
+                }
+            } catch (e: IOException) {
+                Reply.Fail(LyricsResult.Failed.Reason.Network)
+            }
+            if (outcome !is Busy) return outcome as Reply
+            if (attempt == MAX_ATTEMPTS - 1) return Reply.Fail(LyricsResult.Failed.Reason.Busy)
+            sleeper(outcome.waitMs + jitter(outcome.waitMs))
+        }
+        return Reply.Fail(LyricsResult.Failed.Reason.Busy)
+    }
+
+    private fun decodeRecord(body: String): Lyrics? =
+        runCatching { json.decodeFromString<Record>(body) }.getOrNull()?.toLyrics()
+
+    private fun retryAfterMs(header: String?): Long {
+        val seconds = header?.trim()?.toLongOrNull()?.coerceIn(1, MAX_RETRY_AFTER_SECONDS) ?: 1
+        return seconds * 1000
+    }
+
+    private fun durationSeconds(query: TrackQuery): Long? =
+        query.durationMs?.takeIf { it > 0 }?.let { (it / 1000.0).roundToLong() }?.takeIf { it in 1..3600 }
+
+    private sealed interface Reply {
+        data class Ok(val body: String) : Reply
+        data object Missing : Reply
+        data class Fail(val reason: LyricsResult.Failed.Reason) : Reply
+    }
+
+    private data class Busy(val waitMs: Long)
+
+    @Serializable
+    private data class Record(
+        val duration: Double? = null,
+        val instrumental: Boolean = false,
+        val plainLyrics: String? = null,
+        val syncedLyrics: String? = null,
+    ) {
+        fun toLyrics(): Lyrics? {
+            if (instrumental) return Lyrics.Instrumental
+            syncedLyrics?.let { LrcParser.parse(it) }?.takeIf { it.isNotEmpty() }?.let { return Lyrics.Synced(it) }
+            val plain = plainLyrics?.lines()?.map { it.trim() }?.dropWhile { it.isEmpty() }?.dropLastWhile { it.isEmpty() }
+            return plain?.takeIf { it.isNotEmpty() }?.let { Lyrics.Plain(it) }
+        }
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 3
+        const val MAX_RETRY_AFTER_SECONDS = 60L
+    }
+}

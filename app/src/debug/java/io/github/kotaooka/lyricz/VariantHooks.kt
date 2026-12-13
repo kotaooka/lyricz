@@ -1,0 +1,41 @@
+package io.github.kotaooka.lyricz
+
+import io.github.kotaooka.lyricz.lyrics.LyricLine
+import io.github.kotaooka.lyricz.lyrics.Lyrics
+import io.github.kotaooka.lyricz.lyrics.LyricsResult
+import io.github.kotaooka.lyricz.lyrics.LyricsSource
+
+object VariantHooks {
+    fun lyricsSource(real: LyricsSource): LyricsSource = LyricsSource { query ->
+        when (query.title) {
+            DemoSong.TITLE -> LyricsResult.Found(Lyrics.Synced(DemoSong.lines))
+            DemoSong.PLAIN_TITLE -> LyricsResult.Found(Lyrics.Plain(DemoSong.lines.map { it.text }))
+            DemoSong.MISSING_TITLE -> LyricsResult.NotFound
+            else -> real.fetch(query)
+        }
+    }
+}
+
+object DemoSong {
+    const val TITLE = "Paper Moons Over Lisbon"
+    const val PLAIN_TITLE = "Low Tide Letters"
+    const val MISSING_TITLE = "Unwritten Harbor"
+    const val ARTIST = "The Harbor Lights"
+    const val ALBUM = "Low Tide Letters"
+    const val DURATION_MS = 214_000L
+
+    val lines = listOf(
+        LyricLine(41_000, "I folded every letter that you never sent"),
+        LyricLine(46_000, "and floated them like boats along the railway bend"),
+        LyricLine(51_000, "The tram bell rang for no one at a quarter past two"),
+        LyricLine(56_000, "and every window on the hill was keeping watch for you"),
+        LyricLine(61_000, "Paper moons over Lisbon"),
+        LyricLine(65_000, "hanging on a thread of blue"),
+        LyricLine(69_000, "I would cut them down tomorrow"),
+        LyricLine(73_000, "if they didn't look like you"),
+        LyricLine(79_000, "The harbor keeps the secrets that the sailors bring"),
+        LyricLine(84_000, "I keep a little salt for every song you used to sing"),
+        LyricLine(90_000, "So if you're coming back, then come back slow"),
+        LyricLine(95_000, "the tide is low, the tide is low"),
+    )
+}
