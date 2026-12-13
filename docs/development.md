@@ -101,3 +101,10 @@ python scripts/check-leaks.py
 ```
 
 秘密情報や個人の情報（IP アドレス・ユーザー名の入ったパスなど）がコミットに入っていないかを調べる。`--history` で過去のコミットも調べる。
+
+## 紹介ページ（GitHub Pages）
+
+- `site/` が https://kotaooka.github.io/lyricz/ （英語は `site/en/`）。main に `site/` か `version.properties` の変更が入ると `.github/workflows/pages.yml` が公開する。フッターの `{{VERSION}}` はそのときに `version.properties` の版に置き換わる
+- 書体は Sora と M PLUS 2 を Google Fonts から読み込む（OFL）。歌詞の見本とスクリーンショットは架空の曲だけを使う
+- 共有用の画像は `site/og.png`（日本語）と `site/og-en.png`（英語）、1200×630
+- 確かめ方：`site/` で `python -m http.server 8765` を動かし、`node scripts/check-web.mjs http://localhost:8765/index.html --out check-web-out --no-font-budget`（英語は `en/index.html`）

@@ -24,6 +24,8 @@ It can add translations made on your device, line by line. Lyricz is not an offi
 
 The screenshots in this repository use a made-up song (Paper Moons Over Lisbon / The Harbor Lights).
 
+Project page: https://kotaooka.github.io/lyricz/en/
+
 ## Features
 
 - Reads the song playing in Qobuz and finds its lyrics on [LRCLIB](https://lrclib.net). When Qobuz is not playing, it uses the song playing in another music app

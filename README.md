@@ -32,6 +32,8 @@
 
 スクリーンショットの曲（Paper Moons Over Lisbon / The Harbor Lights）は、説明のために作った架空の曲です。
 
+紹介ページ：https://kotaooka.github.io/lyricz/
+
 ## できること
 
 - Qobuz で再生中の曲を読み取り、[LRCLIB](https://lrclib.net) から歌詞を探して表示します。Qobuz が鳴っていないときは、ほかの音楽アプリの再生中の曲を使います
