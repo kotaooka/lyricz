@@ -156,6 +156,7 @@ class SheetActivity : ComponentActivity() {
                             onChoose = vm::choose,
                             onCloseSearch = vm::closeSearch,
                             onClearNotice = vm::clearNotice,
+                            textSize = settings.textSize,
                             onOpenSettings = {
                                 startActivity(
                                     Intent(this@SheetActivity, MainActivity::class.java)

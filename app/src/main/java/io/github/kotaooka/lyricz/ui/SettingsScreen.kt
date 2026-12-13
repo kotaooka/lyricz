@@ -24,6 +24,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +53,7 @@ fun SettingsScreen(
     onCheckUpdate: () -> Unit,
     onDeleteModels: () -> Unit,
     onClearSeekBlocked: () -> Unit = {},
+    onTextSize: (LyricsTextSize) -> Unit = {},
 ) {
     val context = LocalContext.current
     Column(
@@ -65,6 +70,7 @@ fun SettingsScreen(
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
         }
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            TextSizeRow(settings.textSize, onTextSize)
             SwitchRow(stringResource(R.string.keep_screen_on), stringResource(R.string.keep_screen_on_body), settings.keepScreenOn, onKeepScreenOn)
             SwitchRow(stringResource(R.string.translate_default), stringResource(R.string.translate_default_body), settings.translateByDefault, onTranslateByDefault)
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
@@ -97,6 +103,34 @@ fun SettingsScreen(
             InfoRow(stringResource(R.string.about_title), stringResource(R.string.about_body))
             InfoRow(stringResource(R.string.licenses_title), stringResource(R.string.licenses_body)) {
                 openUrl(context, "${LyriczApp.REPOSITORY_URL}/blob/main/docs/licenses.md")
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TextSizeRow(selected: LyricsTextSize, onSelect: (LyricsTextSize) -> Unit) {
+    val labels = mapOf(
+        LyricsTextSize.Small to R.string.text_size_small,
+        LyricsTextSize.Standard to R.string.text_size_standard,
+        LyricsTextSize.Large to R.string.text_size_large,
+        LyricsTextSize.Huge to R.string.text_size_huge,
+    )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
+        Text(stringResource(R.string.text_size), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp).testTag("text_size")) {
+            LyricsTextSize.entries.forEachIndexed { index, size ->
+                SegmentedButton(
+                    selected = size == selected,
+                    onClick = { onSelect(size) },
+                    shape = SegmentedButtonDefaults.itemShape(index, LyricsTextSize.entries.size),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = MaterialTheme.colorScheme.primary,
+                        activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    icon = {},
+                ) { Text(stringResource(labels.getValue(size)), style = MaterialTheme.typography.labelLarge) }
             }
         }
     }

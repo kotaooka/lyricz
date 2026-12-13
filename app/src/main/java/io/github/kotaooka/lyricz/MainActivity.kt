@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
                                 Toast.makeText(this, R.string.models_deleted, Toast.LENGTH_SHORT).show()
                             },
                             onClearSeekBlocked = { app.appScope.launch { app.settings.clearSeekBlocked() } },
+                            onTextSize = { app.appScope.launch { app.settings.setTextSize(it) } },
                         )
                     }
                     state.screen == Screen.NeedsAccess -> PermissionScreen()
@@ -93,6 +94,7 @@ class MainActivity : ComponentActivity() {
                         onChoose = vm::choose,
                         onCloseSearch = vm::closeSearch,
                         onClearNotice = vm::clearNotice,
+                        textSize = settings.textSize,
                         onOpenSettings = { showSettings = true },
                         banner = banner?.let { release ->
                             {

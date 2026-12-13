@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.kotaooka.lyricz.ui.SeekMemory
+import io.github.kotaooka.lyricz.ui.LyricsTextSize
 import kotlinx.coroutines.flow.first
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,7 @@ data class Settings(
     val lastUpdateCheck: Long = 0,
     val dismissedUpdate: String? = null,
     val seekBlocked: Set<String> = emptySet(),
+    val textSize: LyricsTextSize = LyricsTextSize.Standard,
 )
 
 class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekMemory {
@@ -34,6 +36,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
     private val lastUpdateKey = longPreferencesKey("last_update_check")
     private val dismissedUpdateKey = stringPreferencesKey("dismissed_update")
     private val seekBlockedKey = stringSetPreferencesKey("seek_blocked")
+    private val textSizeKey = stringPreferencesKey("text_size")
 
     val settings: StateFlow<Settings> = context.dataStore.data
         .map(::toSettings)
@@ -46,6 +49,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
         lastUpdateCheck = prefs[lastUpdateKey] ?: 0,
         dismissedUpdate = prefs[dismissedUpdateKey],
         seekBlocked = prefs[seekBlockedKey] ?: emptySet(),
+        textSize = LyricsTextSize.of(prefs[textSizeKey]),
     )
 
     suspend fun load(): Settings = toSettings(context.dataStore.data.first())
@@ -73,6 +77,10 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
 
     override suspend fun block(packageName: String) {
         context.dataStore.edit { it[seekBlockedKey] = (it[seekBlockedKey] ?: emptySet()) + packageName }
+    }
+
+    suspend fun setTextSize(value: LyricsTextSize) {
+        context.dataStore.edit { it[textSizeKey] = value.key }
     }
 
     suspend fun clearSeekBlocked() {

@@ -79,4 +79,9 @@
     <string name="seek_blocked_title">シークできないアプリ</string>
     <string name="seek_blocked_body">Lyricz からのシークを受け付けないと分かったアプリ：%1$s。これらのアプリでは再生位置のバーを位置の表示だけにします</string>
     <string name="seek_blocked_clear">シークの記録を消す</string>
+    <string name="text_size">歌詞の文字の大きさ</string>
+    <string name="text_size_small">小</string>
+    <string name="text_size_standard">標準</string>
+    <string name="text_size_large">大</string>
+    <string name="text_size_huge">特大</string>
 </resources>
