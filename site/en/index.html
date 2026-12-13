@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyricz: lyrics for the song you are playing, in time with the music</title>
+<meta name="description" content="An Android app that finds lyrics for the song playing in Qobuz and other apps, follows the current line, and adds on-device translations, including Korean. Free and open source.">
+<link rel="canonical" href="https://kotaooka.github.io/lyricz/en/">
+<link rel="alternate" hreflang="ja" href="https://kotaooka.github.io/lyricz/">
+<link rel="alternate" hreflang="en" href="https://kotaooka.github.io/lyricz/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lyricz">
+<meta property="og:title" content="Lyricz: lyrics in time with the music">
+<meta property="og:description" content="An Android app that finds lyrics for the song playing in Qobuz and other apps, follows the current line, and adds on-device translations, including Korean. Free and open source.">
+<meta property="og:url" content="https://kotaooka.github.io/lyricz/en/">
+<meta property="og:image" content="https://kotaooka.github.io/lyricz/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Lyricz icon and a lyrics screen with the current line marked in gold">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lyricz: lyrics in time with the music">
+<meta name="twitter:description" content="An Android app that finds lyrics for the song playing in Qobuz and other apps, follows the current line, and adds on-device translations, including Korean. Free and open source.">
+<meta name="twitter:image" content="https://kotaooka.github.io/lyricz/og-en.png">
+<meta name="theme-color" content="#121212">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<script>
+try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+2:wght@400;700&family=Sora:wght@400;700&display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="wrap top">
+<a class="brand" href="./"><img src="../img/icon.png" width="40" height="40" alt="">Lyricz</a>
+<div class="tools">
+<a class="tool" href="../" hreflang="ja" lang="ja">日本語</a>
+<button class="tool tool-icon" type="button" data-theme-toggle data-label-auto="Theme: match device" data-label-light="Theme: light" data-label-dark="Theme: dark"><svg data-mode="auto" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2v14a7 7 0 0 1 0-14z"/></svg><svg data-mode="light" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z"/></svg><svg data-mode="dark" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="currentColor" d="M20 15.3A8 8 0 0 1 8.7 4a8 8 0 1 0 11.3 11.3z"/></svg></button>
+</div>
+</header>
+<main>
+<section class="wrap hero">
+<div>
+<h1>Lyrics for the song you're playing, in time with the music.</h1>
+<p class="lead">Lyricz finds the lyrics for what you're listening to in Qobuz or other apps and follows along line by line. It can add translations made on your device, even for K-pop lyrics that mix Korean and English.</p>
+<div class="actions">
+<a class="button button-main" href="https://github.com/kotaooka/lyricz/releases/latest">Download the APK</a>
+<a class="button button-sub" href="https://github.com/kotaooka/lyricz">View on GitHub</a>
+</div>
+<p class="note">Android 9 or later. Free and open source (MIT). Not an official Qobuz app.</p>
+</div>
+<div>
+<div class="stage" aria-hidden="true">
+<ol class="reel">
+<li><strong lang="ko">비가 내리는 밤에 너를 불러</strong><span>I call you on a rainy night</span></li>
+<li><strong>Neon lights are calling out your name</strong></li>
+<li><strong lang="ko">골목 끝에서 기다릴게</strong><span>I'll wait at the end of the alley</span></li>
+<li><strong>Don't you let the signal fade away</strong></li>
+<li><strong>Oh oh, yeah</strong></li>
+<li><strong lang="ko">우린 멈추지 않아</strong><span>We don't stop</span></li>
+<li><strong>Running through the rain tonight</strong></li>
+<li><strong lang="ko">이 노래가 끝날 때까지</strong><span>Until this song is over</span></li>
+</ol>
+</div>
+<p class="stage-caption">A preview. The song and lyrics are made up for this page.</p>
+</div>
+</section>
+
+<section class="wrap section" aria-labelledby="shots">
+<h2 id="shots">Screens</h2>
+<div class="shots">
+<figure><img src="../img/en-korean.webp" width="220" height="489" alt="English interface with Korean lines translated into English" loading="lazy"><figcaption>Korean lines translated into English</figcaption></figure>
+<figure><img src="../img/light-synced.webp" width="220" height="489" alt="Light theme lyrics screen with playback controls" loading="lazy"><figcaption>Play, skip and seek from here</figcaption></figure>
+<figure><img src="../img/light-sheet.webp" width="220" height="489" alt="Lyrics sheet opened from the Quick Settings tile" loading="lazy"><figcaption>Open over any app from the tile</figcaption></figure>
+<figure><img src="../img/dark-translation.webp" width="220" height="489" alt="Dark theme lyrics screen with Japanese translations" loading="lazy"><figcaption>Dark theme, with Japanese translations</figcaption></figure>
+</div>
+</section>
+
+<section class="wrap section" aria-labelledby="features">
+<h2 id="features">Features</h2>
+<ul class="features">
+<li><h3>Finds the song for you</h3><p>No typing. Lyricz reads the song playing in Qobuz (or another music app) and looks up its lyrics on LRCLIB.</p></li>
+<li><h3>Follows the music</h3><p>With time-synced lyrics, the current line is marked in gold and scrolls along, through seeks and pauses.</p></li>
+<li><h3>Translates on your device</h3><p>Google ML Kit translates line by line, detecting the language of each line. Lyrics never leave your phone.</p></li>
+<li><h3>Control playback</h3><p>Play/pause, previous/next and a seek bar, without switching back to your music app.</p></li>
+<li><h3>Quick Settings tile</h3><p>The "Lyrics" tile opens a half-height sheet over the current app. Pull it up for full screen.</p></li>
+<li><h3>English and Japanese</h3><p>The interface and translations follow your device language. You're told in the app when a new version is out.</p></li>
+</ul>
+</section>
+
+<section class="wrap section" aria-labelledby="start">
+<h2 id="start">Getting started</h2>
+<ol class="steps">
+<li>Download <code>lyricz-vX.Y.Z.apk</code> from <a href="https://github.com/kotaooka/lyricz/releases/latest">Releases</a> and install it.</li>
+<li>Open Lyricz, tap "Open notification access" and turn on Lyricz. It's used only to read the title, artist and position of the song that's playing.</li>
+<li>Play a song in Qobuz and the lyrics appear.</li>
+</ol>
+</section>
+
+<section class="wrap section" aria-labelledby="privacy">
+<h2 id="privacy">What is sent</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">Why</th></tr></thead>
+<tbody>
+<tr><td>Title, artist, album and length</td><td>LRCLIB (lrclib.net)</td><td>To find lyrics</td></tr>
+<tr><td>Translation model requests</td><td>Google (ML Kit)</td><td>To download a language model the first time. Lyrics are not sent</td></tr>
+<tr><td>App name and version</td><td>GitHub (api.github.com)</td><td>To check for a new version (once a day; can be turned off)</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">No analytics or crash reports. Only settings are saved.</p>
+</section>
+</main>
+
+<footer class="wrap foot">
+<div class="foot-links">
+<a href="https://github.com/kotaooka/lyricz">Source code (GitHub)</a>
+<a href="https://github.com/kotaooka/lyricz/releases/latest">Releases</a>
+<a href="https://github.com/kotaooka/lyricz/blob/main/docs/licenses.md">Licenses</a>
+</div>
+<p>Lyricz v{{VERSION}}, MIT License. Typefaces: Sora and M PLUS 2 (SIL Open Font License 1.1, loaded from Google Fonts).</p>
+<p>Qobuz is a trademark of its owner. Lyricz is not affiliated with or endorsed by Qobuz.</p>
+</footer>
+<script src="../site.js"></script>
+</body>
+</html>

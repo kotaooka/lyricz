@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyricz：再生中の曲の歌詞を、曲に合わせて表示する Android アプリ</title>
+<meta name="description" content="Qobuz などで再生中の曲の歌詞を LRCLIB から探し、今歌っている行に合わせて流す Android アプリ。洋楽や K-POP には端末の中で作った日本語訳を並べます。無料・オープンソース。">
+<link rel="canonical" href="https://kotaooka.github.io/lyricz/">
+<link rel="alternate" hreflang="ja" href="https://kotaooka.github.io/lyricz/">
+<link rel="alternate" hreflang="en" href="https://kotaooka.github.io/lyricz/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lyricz">
+<meta property="og:title" content="Lyricz：再生中の曲の歌詞を、曲に合わせて">
+<meta property="og:description" content="Qobuz などで再生中の曲の歌詞を LRCLIB から探し、今歌っている行に合わせて流す Android アプリ。洋楽や K-POP には端末の中で作った日本語訳を並べます。無料・オープンソース。">
+<meta property="og:url" content="https://kotaooka.github.io/lyricz/">
+<meta property="og:image" content="https://kotaooka.github.io/lyricz/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lyricz のアイコンと、今の行を金の線で示した歌詞の画面">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lyricz：再生中の曲の歌詞を、曲に合わせて">
+<meta name="twitter:description" content="Qobuz などで再生中の曲の歌詞を LRCLIB から探し、今歌っている行に合わせて流す Android アプリ。洋楽や K-POP には端末の中で作った日本語訳を並べます。無料・オープンソース。">
+<meta name="twitter:image" content="https://kotaooka.github.io/lyricz/og.png">
+<meta name="theme-color" content="#121212">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<script>
+try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+2:wght@400;700&family=Sora:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+<a class="brand" href="./"><img src="img/icon.png" width="40" height="40" alt="">Lyricz</a>
+<div class="tools">
+<a class="tool" href="en/" hreflang="en" lang="en">English</a>
+<button class="tool tool-icon" type="button" data-theme-toggle data-label-auto="テーマ：端末に合わせる" data-label-light="テーマ：ライト" data-label-dark="テーマ：ダーク"><svg data-mode="auto" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2v14a7 7 0 0 1 0-14z"/></svg><svg data-mode="light" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z"/></svg><svg data-mode="dark" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="currentColor" d="M20 15.3A8 8 0 0 1 8.7 4a8 8 0 1 0 11.3 11.3z"/></svg></button>
+</div>
+</header>
+<main>
+<section class="wrap hero">
+<div>
+<h1>再生中の曲の歌詞を、<br>曲に合わせて。</h1>
+<p class="lead">Qobuz などで聴いている曲の歌詞を探して、今歌っている行を大きく流します。洋楽や K-POP には、端末の中で作った日本語訳を行ごとに並べます。</p>
+<div class="actions">
+<a class="button button-main" href="https://github.com/kotaooka/lyricz/releases/latest">APK をダウンロード</a>
+<a class="button button-sub" href="https://github.com/kotaooka/lyricz">GitHub で見る</a>
+</div>
+<p class="note">Android 9 以上・無料・オープンソース（MIT）。Qobuz の公式アプリではありません。</p>
+</div>
+<div>
+<div class="stage" aria-hidden="true">
+<ol class="reel">
+<li><strong>I folded every letter that you never sent</strong><span>あなたが送らなかった手紙を全部折りたたんだ</span></li>
+<li><strong>and floated them like boats along the railway bend</strong><span>線路のカーブに沿って舟のように浮かべた</span></li>
+<li><strong>The tram bell rang for no one at a quarter past two</strong><span>2 時 15 分、誰のためでもなく路面電車のベルが鳴った</span></li>
+<li><strong>and every window on the hill was keeping watch for you</strong><span>丘の窓はどれもあなたを待っていた</span></li>
+<li><strong>Paper moons over Lisbon</strong><span>リスボンの上の紙の月</span></li>
+<li><strong>hanging on a thread of blue</strong><span>青い糸に吊るされて</span></li>
+<li><strong>I would cut them down tomorrow</strong><span>明日には切り落とすだろう</span></li>
+<li><strong>if they didn't look like you</strong><span>あなたに似ていなければ</span></li>
+</ol>
+</div>
+<p class="stage-caption">表示の見本です。曲と歌詞は説明のために作った架空のものです。</p>
+</div>
+</section>
+
+<section class="wrap section" aria-labelledby="shots">
+<h2 id="shots">画面</h2>
+<div class="shots">
+<figure><img src="img/dark-translation.webp" width="220" height="489" alt="ダークテーマの歌詞の画面。今の行が大きく、各行の下に日本語訳" loading="lazy"><figcaption>今の行を大きく、訳は行ごとに</figcaption></figure>
+<figure><img src="img/light-synced.webp" width="220" height="489" alt="ライトテーマの歌詞の画面と、下の再生の操作" loading="lazy"><figcaption>再生・曲送り・シークもここから</figcaption></figure>
+<figure><img src="img/light-sheet.webp" width="220" height="489" alt="クイック設定のタイルから開いた、画面の下半分の歌詞シート" loading="lazy"><figcaption>タイルから、今のアプリの上に</figcaption></figure>
+<figure><img src="img/en-korean.webp" width="220" height="489" alt="英語の画面で、韓国語の行に英語の訳が付いた歌詞" loading="lazy"><figcaption>英語の画面と、韓国語の訳</figcaption></figure>
+</div>
+</section>
+
+<section class="wrap section" aria-labelledby="features">
+<h2 id="features">できること</h2>
+<ul class="features">
+<li><h3>再生中の曲を自動で</h3><p>曲名を打ち込まなくても、Qobuz（ほかの音楽アプリも）で再生中の曲の歌詞を LRCLIB から探します。</p></li>
+<li><h3>曲に合わせて流れる</h3><p>時刻つきの歌詞なら、今歌っている行を金の線で示して流します。シークや一時停止にも付いてきます。</p></li>
+<li><h3>端末の中で訳す</h3><p>Google ML Kit で行ごとに訳します。韓国語と英語が混ざった歌詞も、それぞれの行を訳します。歌詞は外に送りません。</p></li>
+<li><h3>聴きながら操作</h3><p>再生・一時停止、前の曲・次の曲、再生位置のバーで、音楽アプリを開かずに操作できます。</p></li>
+<li><h3>タイルからさっと</h3><p>クイック設定の「歌詞」で、今のアプリの上に半分の高さのシートを開きます。上に引くと全画面です。</p></li>
+<li><h3>日本語と英語</h3><p>画面も訳も、端末の言語に合わせて日本語か英語になります。新しい版が出たらアプリの中で知らせます。</p></li>
+</ul>
+</section>
+
+<section class="wrap section" aria-labelledby="start">
+<h2 id="start">使い方</h2>
+<ol class="steps">
+<li><a href="https://github.com/kotaooka/lyricz/releases/latest">Releases</a> から <code>lyricz-vX.Y.Z.apk</code> をダウンロードして入れます。</li>
+<li>Lyricz を開き、「通知へのアクセスを開く」から Lyricz をオンにします。再生中の曲名・アーティスト・再生位置を読むためだけに使います。</li>
+<li>Qobuz で曲を再生すると、歌詞が出ます。</li>
+</ol>
+</section>
+
+<section class="wrap section" aria-labelledby="privacy">
+<h2 id="privacy">外部への送信</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">何を</th><th scope="col">どこに</th><th scope="col">なぜ</th></tr></thead>
+<tbody>
+<tr><td>曲名・アーティスト・アルバム・長さ</td><td>LRCLIB（lrclib.net）</td><td>歌詞を探すため</td></tr>
+<tr><td>翻訳モデルの要求</td><td>Google（ML Kit）</td><td>初めて訳す言語のモデルをダウンロードするため。歌詞は送りません</td></tr>
+<tr><td>アプリ名と版</td><td>GitHub（api.github.com）</td><td>新しい版を確かめるため（1 日 1 回。設定で切れます）</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">解析やクラッシュの情報は送りません。保存するのは設定だけです。</p>
+</section>
+</main>
+
+<footer class="wrap foot">
+<div class="foot-links">
+<a href="https://github.com/kotaooka/lyricz">ソースコード（GitHub）</a>
+<a href="https://github.com/kotaooka/lyricz/releases/latest">リリース</a>
+<a href="https://github.com/kotaooka/lyricz/blob/main/docs/licenses.md">ライセンス</a>
+</div>
+<p>Lyricz v{{VERSION}}・MIT ライセンス。書体は Sora と M PLUS 2（SIL Open Font License 1.1、Google Fonts から読み込み）。</p>
+<p>Qobuz は権利者の商標です。Lyricz は Qobuz と関係がなく、Qobuz の認可も受けていません。</p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
