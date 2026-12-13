@@ -9,6 +9,7 @@
 
 <p>
 <a href="https://github.com/kotaooka/lyricz/releases/latest"><b>APK をダウンロード</b></a> ·
+<a href="https://kotaooka.github.io/lyricz/"><b>紹介ページ</b></a> ·
 <a href="#できること"><b>できること</b></a> ·
 <a href="#対応アプリ"><b>対応アプリ</b></a> ·
 <a href="#インストール"><b>インストール</b></a> ·

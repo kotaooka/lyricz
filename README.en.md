@@ -9,6 +9,7 @@ It can translate lyrics on your device. Lyricz is not an official Qobuz app.</p>
 
 <p>
 <a href="https://github.com/kotaooka/lyricz/releases/latest"><b>Download the APK</b></a> ·
+<a href="https://kotaooka.github.io/lyricz/en/"><b>Project page</b></a> ·
 <a href="#features"><b>Features</b></a> ·
 <a href="#supported-apps"><b>Supported apps</b></a> ·
 <a href="#install"><b>Install</b></a> ·
