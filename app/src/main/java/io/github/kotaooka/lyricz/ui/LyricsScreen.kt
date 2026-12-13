@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -261,6 +264,7 @@ private fun LyricRow(text: String, translation: String?, distance: Int?) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ControlBar(
     state: LyricsUiState,
@@ -306,21 +310,28 @@ private fun ControlBar(
         translationNote(state.translation)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (hasLines) {
-                ToggleChip(stringResource(R.string.translation), state.translation !is Translation.Off, onToggleTranslation, "toggle_translation")
-                Spacer(Modifier.width(10.dp))
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (hasLines) {
+                    ToggleChip(stringResource(R.string.translation), state.translation !is Translation.Off, onToggleTranslation, "toggle_translation")
+                }
+                if (synced) {
+                    ToggleChip(stringResource(R.string.sync), state.syncEnabled, onToggleSync, "toggle_sync")
+                }
             }
-            if (synced) {
-                ToggleChip(stringResource(R.string.sync), state.syncEnabled, onToggleSync, "toggle_sync")
-            }
-            Spacer(Modifier.weight(1f))
-            if (state.content !is Content.NotFound) OutlinedButton(
-                onClick = { openSearch(context, track) },
-                modifier = Modifier.height(44.dp).testTag("search"),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            ) {
-                Text(stringResource(R.string.search_browser), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
+            if (state.content !is Content.NotFound) {
+                OutlinedButton(
+                    onClick = { openSearch(context, track) },
+                    modifier = Modifier.heightIn(min = 44.dp).testTag("search"),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                ) {
+                    Text(stringResource(R.string.search_browser), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
+                }
             }
         }
     }
@@ -333,7 +344,7 @@ private fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit, ta
         onClick = onClick,
         label = { Text(label, style = MaterialTheme.typography.labelLarge) },
         shape = RoundedCornerShape(22.dp),
-        modifier = Modifier.height(44.dp).testTag(tag),
+        modifier = Modifier.heightIn(min = 44.dp).testTag(tag),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary,

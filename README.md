@@ -1,2 +1,85 @@
-# lyricz
-Qobuz などで再生中の曲の歌詞と日本語訳を、曲に合わせて表示する Android アプリ（非公式）
+<div align="center">
+
+<img src="docs/icon.png" width="112" alt="">
+
+<h1>Lyricz</h1>
+
+<p><b>Qobuz で再生中の曲の歌詞を、曲に合わせて表示する Android アプリです。</b><br>
+洋楽の歌詞には、端末の中で作った日本語訳を並べて出せます。Qobuz の公式アプリではありません。</p>
+
+<p>
+<a href="https://github.com/kotaooka/lyricz/releases/latest"><b>APK をダウンロード</b></a> ·
+<a href="#できること"><b>できること</b></a> ·
+<a href="#インストール"><b>インストール</b></a> ·
+<a href="#外部への送信"><b>外部への送信</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/lyricz/releases/latest"><img src="https://img.shields.io/github/v/release/kotaooka/lyricz?style=flat&color=FFB12F" alt="Release"></a>
+<img src="https://img.shields.io/badge/Android-9%2B%20APK-FFB12F?style=flat" alt="Android 9+ APK">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/lyricz?style=flat&color=FFB12F" alt="License"></a>
+</p>
+
+<p>
+<img src="docs/screenshots/dark-translation.png" width="200" alt="ダークテーマで、今の行を大きく表示し、各行に日本語訳を付けた画面">
+<img src="docs/screenshots/light-synced.png" width="200" alt="ライトテーマで、曲に合わせて今の行を金色の線で示した画面">
+<img src="docs/screenshots/light-sheet.png" width="200" alt="クイック設定のタイルから開いた、画面の下半分の歌詞シート">
+</p>
+
+</div>
+
+スクリーンショットの曲（Paper Moons Over Lisbon / The Harbor Lights）は、説明のために作った架空の曲です。
+
+## できること
+
+- Qobuz で再生中の曲を読み取り、[LRCLIB](https://lrclib.net) から歌詞を探して表示します。Qobuz が鳴っていないときは、ほかの音楽アプリの再生中の曲を使います
+- 時刻つきの歌詞があれば、今歌っている行を大きくし、画面の上から 3 分の 1 ほどの位置に合わせて流します。「同期」を切ると自分でスクロールできます
+- 「訳」を押すと、各行の下に日本語訳を付けます。訳は Google ML Kit で端末の中で作り、歌詞の本文は外へ送りません。日本語の歌詞は訳しません
+- クイック設定のタイル「歌詞」を押すと、今の画面の上に歌詞のシートが開きます。上に引くと全画面になり、下に引くと閉じます
+- 歌詞が見つからないときは「ブラウザで探す」で、曲名とアーティストを入れた検索を開きます
+- 設定：画面を消さない（既定はオン）、訳を最初から出す、翻訳のデータを削除する、バージョンとソースコードへのリンク
+
+## インストール
+
+[Releases](https://github.com/kotaooka/lyricz/releases/latest) から `lyricz-vX.Y.Z.apk` をダウンロードして入れます。Android 9 以上で動きます。
+
+PC から adb で入れる場合（端末の USB デバッグをオンにしておく）：
+
+```powershell
+adb install -r lyricz-v1.0.0.apk
+```
+
+## 使い方
+
+1. Lyricz を開き、「通知へのアクセスを開く」から Lyricz をオンにして戻ります。再生中の曲名・アーティスト・再生位置を読むためだけに使い、通知の中身は読みません
+2. Qobuz で曲を再生すると、歌詞が出ます
+3. タイルを使うときは、クイック設定を開いて編集（鉛筆のアイコン）から「歌詞」を並べます
+
+## 制限
+
+- 歌詞は LRCLIB にある曲だけです。無い曲や、時刻の無い歌詞もあります
+- 曲名やアーティスト名の書き方が LRCLIB と違うと、見つからないことがあります
+- 訳は機械翻訳です。比喩や言葉遊びは意味がずれることがあります
+- 初めて訳すときは、言語ごとに約 30 MB の翻訳モデルをダウンロードします
+- 再生位置は、Qobuz が知らせる位置と時刻から計算します。アプリによっては少しずれます
+- Android 9〜11 では、背景のジャケットのぼかしの代わりに、ジャケットの色を薄く敷きます
+
+## 外部への送信
+
+| 何を | どこに | なぜ |
+|---|---|---|
+| 曲名・アーティスト・アルバム・曲の長さ | LRCLIB（lrclib.net） | 歌詞を探すため。同じ曲はアプリを閉じるまで覚えておき、送り直しません |
+| 翻訳モデルの要求 | Google（ML Kit） | 初めて訳す言語のモデルをダウンロードするため。ML Kit は Google の規約に従って利用状況の統計を送ることがあります。歌詞の本文は送りません |
+| 検索の語（曲名・アーティスト） | 利用者のブラウザ（Google 検索） | 「ブラウザで探す」を押したときだけ |
+
+解析やクラッシュの情報は送りません。保存するのは設定だけで、歌詞や再生の履歴は保存しません。
+
+## ライセンス
+
+[MIT](LICENSE)。書体の Sora と M PLUS 2 は SIL Open Font License 1.1 で、使っているライブラリと合わせて [docs/licenses.md](docs/licenses.md) に載せています。
+
+Qobuz は権利者の商標です。このアプリは Qobuz と関係がなく、Qobuz の認可も受けていません。
+
+## 開発者向け
+
+ビルド・テスト・リリースの手順は [docs/development.md](docs/development.md) にあります。

@@ -1,0 +1,86 @@
+# 開発の手順
+
+## 構成
+
+`:app` の 1 モジュール。パッケージは `io.github.kotaooka.lyricz`。
+
+| 場所 | 役目 |
+|---|---|
+| `lyrics/` | LRC の解析（`LrcParser`）、今の行の選び方（`LineLocator`）、LRCLIB との通信（`LrclibClient`）、同じ曲を覚えておく（`LyricsRepository`、50 曲まで）、ブラウザ検索の URL（`SearchLink`） |
+| `nowplaying/` | 通知へのアクセス（`MediaListener`）から MediaSession を読み、再生中の曲を `StateFlow` で出す（`NowPlayingSource`）。どのセッションを使うかは `SessionPicker`（Qobuz の再生中 → 他のアプリの再生中 → Qobuz の一時停止中） |
+| `translate/` | ML Kit で言語を判定し、日本語以外を行ごとに訳す（`MlKitTranslator`） |
+| `ui/` | `LyricsViewModel`（画面の状態を 1 つの `StateFlow` に持つ）、歌詞・許可・設定の画面、テーマ |
+| `tile/`・`SheetActivity` | クイック設定のタイルと、その上に開く半分の高さのシート |
+| `settings/` | DataStore に設定を保存する |
+| `src/debug/` | テスト用の再生（`DebugPlayerActivity`）と架空の曲（`DemoSong`）。debug 版では架空の曲名を LRCLIB に送らず、手元の歌詞を返す |
+
+再生位置は MediaSession の「位置・更新時刻・速度」から 100 ms ごとに計算し、時刻の行を二分探索で選ぶ。
+
+## 用意するもの
+
+- Android Studio に入っている JDK 17 以上（`JAVA_HOME` に設定する）
+- Android SDK（compileSdk 37）
+
+## ビルドとテスト
+
+```powershell
+.\gradlew.bat assembleDebug
+```
+
+```powershell
+.\gradlew.bat test
+```
+
+```powershell
+python scripts/test-summary.py
+```
+
+```powershell
+.\gradlew.bat :app:minifyReleaseWithR8
+```
+
+単体テストは、歌詞の解析・行の選び方・LRCLIB との通信（MockWebServer）・覚えておく処理・再生位置の計算・セッションの選び方・ViewModel を確かめる。テストの歌詞は架空のものだけを使う。
+
+## エミュレーターで動かす
+
+```powershell
+adb -e install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+通知へのアクセスは、画面の案内からオンにするか、次のコマンドで許可する。
+
+```powershell
+adb -e shell cmd notification allow_listener io.github.kotaooka.lyricz/io.github.kotaooka.lyricz.nowplaying.MediaListener
+```
+
+debug 版を入れると、ランチャーに「Lyricz テスト再生」が出る。開くと架空の曲が MediaSession で流れ、時刻つき・時刻なし・見つからない曲を切り替えたり、再生・一時停止・10 秒送りを試せる。
+
+タイルは次のコマンドで並べて押せる。
+
+```powershell
+adb -e shell cmd statusbar add-tile io.github.kotaooka.lyricz/.tile.LyricsTileService
+```
+
+```powershell
+adb -e shell cmd statusbar click-tile io.github.kotaooka.lyricz/.tile.LyricsTileService
+```
+
+## LRCLIB との約束
+
+- User-Agent は `Lyricz/<版> (https://github.com/kotaooka/lyricz)`
+- 1 つずつ順に送る。429・503 が返ったら `Retry-After`（1〜60 秒に丸める）に 30% までのゆらぎを足して待ち、3 回まで試す
+- まず `/api/get`（曲名・アーティスト・アルバム・長さ）で探し、無ければ `/api/search` の結果から長さが 2 秒以内のものを選ぶ
+
+## リリース
+
+`version.properties` の `versionName` を上げた PR を main にマージすると、`.github/workflows/release.yml` がテスト・署名・Release の作成まで行う。Release には APK と R8 の対応表（`lyricz-vX.Y.Z-mapping.txt`）が付く。versionCode は `major×1000000 + minor×10000 + patch×100`。
+
+署名の鍵は GitHub の Secrets（`ANDROID_KEYSTORE_BASE64`・`ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`・`ANDROID_KEY_PASSWORD`）と、リポジトリ変数 `SIGNING_CERT_SHA256` に置く。鍵が変わると上書きインストールできなくなるので、作り直さない。
+
+## 検査
+
+```powershell
+python scripts/check-leaks.py
+```
+
+秘密情報や個人の情報（IP アドレス・ユーザー名の入ったパスなど）がコミットに入っていないかを調べる。`--history` で過去のコミットも調べる。
