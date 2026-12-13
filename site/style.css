@@ -157,6 +157,8 @@ button:focus-visible {
   font-size: clamp(2rem, 1.2rem + 3.6vw, 3.5rem);
   line-height: 1.25;
   letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .lead {
@@ -329,11 +331,6 @@ button:focus-visible {
   list-style: none;
 }
 
-.features li {
-  padding-left: var(--space-3);
-  border-left: 4px solid var(--accent);
-}
-
 .features h3 {
   margin: 0;
   font-size: 1.0625rem;
@@ -425,10 +422,6 @@ td:first-child {
 
   .stage {
     height: 400px;
-  }
-
-  .features {
-    grid-template-columns: repeat(3, 1fr);
   }
 }
 

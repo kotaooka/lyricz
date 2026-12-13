@@ -4,41 +4,29 @@
 
 <h1>Lyricz</h1>
 
-<p><b>An Android app that shows the lyrics of the song playing in Qobuz, in time with the music.</b><br>
-It can add translations made on your device, line by line. Lyricz is not an official Qobuz app.</p>
+<p>An Android app that shows lyrics for the song playing in Qobuz, YouTube Music and other apps, following the playback position.<br>
+It can translate lyrics on your device. Lyricz is not an official Qobuz app.</p>
 
-<p><a href="README.md">日本語</a></p>
+<p><a href="https://github.com/kotaooka/lyricz/releases/latest"><b>Download the APK</b></a> · <a href="https://kotaooka.github.io/lyricz/en/">Project page</a> · <a href="README.md">日本語</a></p>
 
 <p>
 <img src="docs/screenshots/en-korean.png" width="200" alt="English interface with Korean and English lyrics, each Korean line translated into English">
 <img src="docs/screenshots/light-sheet.png" width="200" alt="The lyrics sheet opened from the Quick Settings tile">
 </p>
 
-<p>
-<a href="https://github.com/kotaooka/lyricz/releases/latest"><img src="https://img.shields.io/github/v/release/kotaooka/lyricz?style=flat&color=FFB12F" alt="Release"></a>
-<img src="https://img.shields.io/badge/Android-9%2B%20APK-FFB12F?style=flat" alt="Android 9+ APK">
-<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/lyricz?style=flat&color=FFB12F" alt="License"></a>
-</p>
-
 </div>
 
 The screenshots in this repository use a made-up song (Paper Moons Over Lisbon / The Harbor Lights).
 
-Project page: https://kotaooka.github.io/lyricz/en/
 
 ## Features
 
-- Reads the song playing in Qobuz and finds its lyrics on [LRCLIB](https://lrclib.net). When Qobuz is not playing, it uses the song playing in another music app
-- With time-synced lyrics, the current line is shown large about a third of the way down the screen. Turn off "Sync" to scroll freely
-- "Translate" adds a translation under each line. The language is detected line by line, so K-pop lyrics that mix Korean and English get both kinds of lines translated. Translations are made on your device with Google ML Kit; lyrics are never sent anywhere
-- Play/pause, previous/next song and seeking from the bottom bar. With time-synced lyrics, tap a line to jump to it
-- If the lyrics run early or late, use "︙" > "Adjust timing" to shift them 0.5 s at a time. The setting is remembered for each song
-- If the wrong lyrics appear or none are found, use "︙" > "Find other lyrics" to search LRCLIB with a different title or artist and pick a result. Your choice is remembered for that song
-- Lyrics you have seen are saved on your device and appear instantly next time, even without a connection
-- The "Lyrics" Quick Settings tile opens a lyrics sheet over the current app. Pull it up a little anywhere to go full screen, or pull it down to close
-- When no lyrics are found, use "Find other lyrics" or "Search in browser" (opens a web search for the song)
-- Update check: once a day when you open the app (can be turned off in Settings) and from "Check for updates", with a notice when a new version is out
-- The interface is in English and Japanese. If your device (or the app's own language setting) is Japanese, the app shows Japanese and translates into Japanese; otherwise it shows English and translates into English
+- Shows lyrics from [LRCLIB](https://lrclib.net) for the song that is playing. If Qobuz is playing, Lyricz uses that song; otherwise it uses the song in another music app
+- With time-synced lyrics, the current line moves with the music. Tap a line to jump to it
+- "Translate" adds a translation under each line. Google ML Kit translates on your device, and the lyrics are never sent anywhere. The language is detected for each line, so lyrics that mix Korean and English get both translated
+- If the timing is off, use "︙" > "Adjust timing" to shift it in 0.5 s steps. If the wrong lyrics appear or none are found, use "︙" > "Find other lyrics" to search LRCLIB and pick a result. Both are saved for each song
+- Lyrics that have been shown once are saved on your device and appear without a connection next time
+- The "Lyrics" Quick Settings tile opens a lyrics sheet over the app you're in. Pull it up a little for full screen, or down to close
 
 ## Supported apps
 
@@ -49,7 +37,7 @@ Project page: https://kotaooka.github.io/lyricz/en/
 | YouTube Music | Yes | Yes | Yes |
 | Other music apps | Not tested | Not tested | Not tested |
 
-Lyricz has been tested with Qobuz, Poweramp and YouTube Music on an Xperia 1 VI (Android 16). Music apps that show the playing song and playback buttons in notifications or on the lock screen (apps that use a media session) should work the same way. When Qobuz is playing, Lyricz follows Qobuz. If you try another app, please tell us whether it worked in [Issues](https://github.com/kotaooka/lyricz/issues).
+Lyricz has been tested with Qobuz, Poweramp and YouTube Music on an Xperia 1 VI (Android 16). Music apps that show the playing song and playback buttons in notifications or on the lock screen (apps that use a media session) should work the same way. If you try another app, please tell us whether it worked in [Issues](https://github.com/kotaooka/lyricz/issues).
 
 ## Install
 
@@ -58,14 +46,19 @@ Download `lyricz-vX.Y.Z.apk` from [Releases](https://github.com/kotaooka/lyricz/
 With adb (turn on USB debugging first):
 
 ```powershell
-adb install -r lyricz-v1.2.0.apk
+adb install -r lyricz-vX.Y.Z.apk
 ```
 
 ## How to use
 
 1. Open Lyricz, tap "Open notification access" and turn on Lyricz. It is used only to read the title, artist and position of the song that is playing
-2. Play a song in Qobuz and the lyrics appear
+2. Play a song in your music app and the lyrics appear
 3. To use the tile, open Quick Settings, tap edit (the pencil) and add "Lyrics"
+
+- The bottom bar has play/pause, previous/next and seeking (tap or drag the bar). Turn off "Sync" to scroll the lyrics yourself
+- When no lyrics are found, you can also use "Search in browser" (a web search for the title and artist)
+- Settings: keep the screen on (on by default), translate from the start, delete translation data, check for updates (once a day when you open the app; on by default)
+- The interface is in English and Japanese. If your device (or the app's own language setting) is Japanese, the app shows Japanese and translates into Japanese; otherwise it shows English and translates into English
 
 ## Limitations
 
