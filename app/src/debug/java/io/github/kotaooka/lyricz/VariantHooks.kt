@@ -4,6 +4,9 @@ import io.github.kotaooka.lyricz.lyrics.LyricLine
 import io.github.kotaooka.lyricz.lyrics.Lyrics
 import io.github.kotaooka.lyricz.lyrics.LyricsResult
 import io.github.kotaooka.lyricz.lyrics.LyricsSource
+import io.github.kotaooka.lyricz.lyrics.Candidate
+import io.github.kotaooka.lyricz.lyrics.LyricsSearch
+import io.github.kotaooka.lyricz.lyrics.SearchResult
 
 object VariantHooks {
     fun lyricsSource(real: LyricsSource): LyricsSource = LyricsSource { query ->
@@ -13,6 +16,20 @@ object VariantHooks {
             DemoSong.MISSING_TITLE -> LyricsResult.NotFound
             DemoSong.MIXED_TITLE -> LyricsResult.Found(Lyrics.Synced(DemoSong.mixedLines))
             else -> real.fetch(query)
+        }
+    }
+
+    fun lyricsSearch(real: LyricsSearch): LyricsSearch = LyricsSearch { text ->
+        if (text.contains("harbor", ignoreCase = true) || text.contains("paper", ignoreCase = true) || text.contains("unwritten", ignoreCase = true)) {
+            SearchResult.Found(
+                listOf(
+                    Candidate(1, DemoSong.TITLE, DemoSong.ARTIST, DemoSong.ALBUM, DemoSong.DURATION_MS, Lyrics.Synced(DemoSong.lines)),
+                    Candidate(2, DemoSong.TITLE + " (Live)", DemoSong.ARTIST, null, 241_000, Lyrics.Plain(DemoSong.lines.map { it.text })),
+                    Candidate(3, DemoSong.MIXED_TITLE, DemoSong.ARTIST, DemoSong.ALBUM, DemoSong.DURATION_MS, Lyrics.Synced(DemoSong.mixedLines)),
+                ),
+            )
+        } else {
+            real.search(text)
         }
     }
 }

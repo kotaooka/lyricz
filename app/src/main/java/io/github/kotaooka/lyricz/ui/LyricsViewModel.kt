@@ -3,6 +3,9 @@ package io.github.kotaooka.lyricz.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.kotaooka.lyricz.lyrics.LyricLine
+import io.github.kotaooka.lyricz.lyrics.Candidate
+import io.github.kotaooka.lyricz.lyrics.QueryCleaner
+import io.github.kotaooka.lyricz.lyrics.SearchResult
 import io.github.kotaooka.lyricz.lyrics.Lyrics
 import io.github.kotaooka.lyricz.lyrics.LyricsRepository
 import io.github.kotaooka.lyricz.lyrics.LyricsResult
@@ -21,6 +24,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import android.os.SystemClock
+import kotlin.math.abs
 
 enum class Screen { NeedsAccess, Idle, Track }
 
@@ -44,12 +50,28 @@ sealed interface Translation {
     data object Failed : Translation
 }
 
+data class SearchUi(val text: String = "", val status: Status = Status.Idle) {
+    sealed interface Status {
+        data object Idle : Status
+        data object Searching : Status
+        data class Results(val candidates: List<Candidate>) : Status
+        data object Failed : Status
+    }
+}
+
+enum class Notice { SeekUnsupported }
+
 data class LyricsUiState(
     val screen: Screen = Screen.Idle,
     val track: NowPlaying? = null,
     val content: Content = Content.None,
     val translation: Translation = Translation.Off,
     val syncEnabled: Boolean = true,
+    val offsetMs: Long = 0,
+    val search: SearchUi? = null,
+    val seekUnsupported: Boolean = false,
+    val notice: Notice? = null,
+    val noticeId: Int = 0,
 )
 
 class LyricsViewModel(
@@ -58,6 +80,7 @@ class LyricsViewModel(
     private val translator: LineTranslator,
     translateByDefault: Flow<Boolean>,
     private val translationTarget: () -> String = { "ja" },
+    private val clock: () -> Long = { SystemClock.elapsedRealtime() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(LyricsUiState())
     val state: StateFlow<LyricsUiState> = _state.asStateFlow()
@@ -67,6 +90,11 @@ class LyricsViewModel(
     private var loadedQuery: TrackQuery? = null
     private var loadJob: Job? = null
     private var translateJob: Job? = null
+    private var searchJob: Job? = null
+    private var seekCheckJob: Job? = null
+    private val seekBlocked = mutableSetOf<String>()
+    private val seekMisses = mutableMapOf<String, Int>()
+    private var searchQuery: TrackQuery? = null
 
     init {
         viewModelScope.launch { feed.state.collect(::onFeed) }
@@ -83,11 +111,106 @@ class LyricsViewModel(
         loadedQuery?.let(::load)
     }
 
-    fun control(command: PlayerCommand) = feed.send(command)
+    fun control(command: PlayerCommand) {
+        seekCheckJob?.cancel()
+        feed.send(command)
+    }
 
     fun seekTo(fraction: Float) {
         val duration = _state.value.track?.durationMs?.takeIf { it > 0 } ?: return
-        feed.send(PlayerCommand.SeekTo((duration * fraction.coerceIn(0f, 1f)).toLong()))
+        sendSeek((duration * fraction.coerceIn(0f, 1f)).toLong())
+    }
+
+    fun seekToLine(index: Int) {
+        val state = _state.value
+        val track = state.track ?: return
+        if (!track.canSeek) return
+        val line = (state.content as? Content.Synced)?.lines?.getOrNull(index) ?: return
+        if (!sendSeek((line.timeMs + state.offsetMs).coerceAtLeast(0))) return
+        if (!state.syncEnabled) _state.update { it.copy(syncEnabled = true) }
+    }
+
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+
+    private fun showNotice(notice: Notice) = _state.update { it.copy(notice = notice, noticeId = it.noticeId + 1) }
+
+    private fun sendSeek(targetMs: Long): Boolean {
+        val track = _state.value.track ?: return false
+        if (track.packageName in seekBlocked) {
+            showNotice(Notice.SeekUnsupported)
+            return false
+        }
+        feed.send(PlayerCommand.SeekTo(targetMs))
+        seekCheckJob?.cancel()
+        val nearEnd = track.durationMs?.let { targetMs > it - SEEK_END_MARGIN_MS } ?: false
+        if (!track.isPlaying || nearEnd) return true
+        seekCheckJob = viewModelScope.launch {
+            delay(SEEK_CHECK_MS)
+            val now = _state.value.track ?: return@launch
+            if (now.packageName != track.packageName || now.query != track.query || !now.isPlaying) return@launch
+            if (abs(now.positionAt(clock()) - targetMs) <= SEEK_TOLERANCE_MS) {
+                seekMisses.remove(track.packageName)
+                return@launch
+            }
+            val misses = (seekMisses[track.packageName] ?: 0) + 1
+            seekMisses[track.packageName] = misses
+            if (misses >= SEEK_MISSES_TO_BLOCK) {
+                seekBlocked += track.packageName
+                _state.update { it.copy(seekUnsupported = true) }
+                showNotice(Notice.SeekUnsupported)
+            }
+        }
+        return true
+    }
+
+    fun shiftOffset(deltaMs: Long) = saveOffset((_state.value.offsetMs + deltaMs).coerceIn(-MAX_OFFSET_MS, MAX_OFFSET_MS))
+
+    fun resetOffset() = saveOffset(0)
+
+    private fun saveOffset(offsetMs: Long) {
+        val query = loadedQuery ?: return
+        _state.update { it.copy(offsetMs = offsetMs) }
+        viewModelScope.launch { repository.setOffset(query, offsetMs) }
+    }
+
+    fun openSearch() {
+        val track = _state.value.track ?: return
+        val text = "${QueryCleaner.title(track.title)} ${track.artist}".trim()
+        searchQuery = loadedQuery
+        _state.update { it.copy(search = SearchUi(text)) }
+    }
+
+    fun search(text: String) {
+        if (text.isBlank()) return
+        searchJob?.cancel()
+        _state.update { it.copy(search = SearchUi(text, SearchUi.Status.Searching)) }
+        searchJob = viewModelScope.launch {
+            val status = when (val result = repository.search(text.trim())) {
+                is SearchResult.Found -> SearchUi.Status.Results(result.candidates)
+                is SearchResult.Failed -> SearchUi.Status.Failed
+            }
+            _state.update { state -> state.copy(search = state.search?.takeIf { it.text == text }?.copy(status = status) ?: state.search) }
+        }
+    }
+
+    fun closeSearch() {
+        searchJob?.cancel()
+        _state.update { it.copy(search = null) }
+    }
+
+    fun choose(candidate: Candidate) {
+        val query = loadedQuery ?: return
+        if (searchQuery != query) return
+        searchJob?.cancel()
+        loadJob?.cancel()
+        translateJob?.cancel()
+        loadJob = viewModelScope.launch {
+            repository.choose(query, candidate.lyrics)
+            _state.update {
+                it.copy(search = null, content = contentOf(LyricsResult.Found(candidate.lyrics)), offsetMs = 0, translation = Translation.Off)
+            }
+            if (translationWanted) translateCurrent()
+        }
     }
 
     fun checkTranslationTarget() {
@@ -111,7 +234,9 @@ class LyricsViewModel(
             FeedState.NoAccess -> _state.update { it.copy(screen = Screen.NeedsAccess) }
             FeedState.Idle -> _state.update { it.copy(screen = Screen.Idle, track = null) }
             is FeedState.Playing -> {
-                _state.update { it.copy(screen = Screen.Track, track = feedState.track) }
+                _state.update {
+                    it.copy(screen = Screen.Track, track = feedState.track, seekUnsupported = feedState.track.packageName in seekBlocked)
+                }
                 val query = feedState.track.query
                 if (query != loadedQuery) load(query)
             }
@@ -122,20 +247,25 @@ class LyricsViewModel(
         loadedQuery = query
         loadJob?.cancel()
         translateJob?.cancel()
-        _state.update { it.copy(content = Content.Loading, translation = Translation.Off) }
+        searchJob?.cancel()
+        seekCheckJob?.cancel()
+        _state.update { it.copy(content = Content.Loading, translation = Translation.Off, offsetMs = 0, search = null, notice = null) }
         loadJob = viewModelScope.launch {
-            val content = when (val result = repository.lyricsFor(query)) {
-                is LyricsResult.Found -> when (val lyrics = result.lyrics) {
-                    is Lyrics.Synced -> Content.Synced(lyrics.lines)
-                    is Lyrics.Plain -> Content.Plain(lyrics.lines)
-                    Lyrics.Instrumental -> Content.Instrumental
-                }
-                LyricsResult.NotFound -> Content.NotFound
-                is LyricsResult.Failed -> Content.Failed(result.reason)
-            }
-            _state.update { it.copy(content = content) }
+            val content = contentOf(repository.lyricsFor(query))
+            val offset = repository.offsetFor(query)
+            _state.update { it.copy(content = content, offsetMs = offset) }
             if (translationWanted) translateCurrent()
         }
+    }
+
+    private fun contentOf(result: LyricsResult): Content = when (result) {
+        is LyricsResult.Found -> when (val lyrics = result.lyrics) {
+            is Lyrics.Synced -> Content.Synced(lyrics.lines)
+            is Lyrics.Plain -> Content.Plain(lyrics.lines)
+            Lyrics.Instrumental -> Content.Instrumental
+        }
+        LyricsResult.NotFound -> Content.NotFound
+        is LyricsResult.Failed -> Content.Failed(result.reason)
     }
 
     private fun translateCurrent() {
@@ -160,5 +290,13 @@ class LyricsViewModel(
             }
             _state.update { it.copy(translation = translation) }
         }
+    }
+
+    private companion object {
+        const val MAX_OFFSET_MS = 30_000L
+        const val SEEK_CHECK_MS = 2_000L
+        const val SEEK_TOLERANCE_MS = 4_000L
+        const val SEEK_END_MARGIN_MS = 5_000L
+        const val SEEK_MISSES_TO_BLOCK = 2
     }
 }

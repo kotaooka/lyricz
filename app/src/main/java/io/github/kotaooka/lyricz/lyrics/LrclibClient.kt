@@ -1,6 +1,8 @@
 package io.github.kotaooka.lyricz.lyrics
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -19,10 +21,36 @@ class LrclibClient(
     private val userAgent: String,
     private val sleeper: suspend (Long) -> Unit = { delay(it) },
     private val jitter: (Long) -> Long = { Random.nextLong(0, it * 3 / 10 + 1) },
-) : LyricsSource {
+) : LyricsSource, LyricsSearch {
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun fetch(query: TrackQuery): LyricsResult {
+        val first = fetchExact(query)
+        if (first != LyricsResult.NotFound) return first
+        for (variant in QueryCleaner.variants(query)) {
+            currentCoroutineContext().ensureActive()
+            val again = search(variant)
+            if (again != LyricsResult.NotFound) return again
+        }
+        return LyricsResult.NotFound
+    }
+
+    override suspend fun search(text: String): SearchResult {
+        val url = baseUrl.newBuilder()
+            .addPathSegments("api/search")
+            .addQueryParameter("q", text)
+            .build()
+        return when (val got = send(url)) {
+            is Reply.Ok -> {
+                val records = runCatching { json.decodeFromString<List<Record>>(got.body) }.getOrDefault(emptyList())
+                SearchResult.Found(records.mapNotNull { it.toCandidate() })
+            }
+            Reply.Missing -> SearchResult.Found(emptyList())
+            is Reply.Fail -> SearchResult.Failed(got.reason)
+        }
+    }
+
+    private suspend fun fetchExact(query: TrackQuery): LyricsResult {
         val album = query.album?.takeIf { it.isNotBlank() }
         val duration = durationSeconds(query)
         if (album == null || duration == null) return search(query)
@@ -62,6 +90,7 @@ class LrclibClient(
 
     private suspend fun send(url: HttpUrl): Reply {
         repeat(MAX_ATTEMPTS) { attempt ->
+            currentCoroutineContext().ensureActive()
             val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
             val outcome = try {
                 withContext(Dispatchers.IO) {
@@ -105,6 +134,10 @@ class LrclibClient(
 
     @Serializable
     private data class Record(
+        val id: Long = 0,
+        val trackName: String? = null,
+        val artistName: String? = null,
+        val albumName: String? = null,
         val duration: Double? = null,
         val instrumental: Boolean = false,
         val plainLyrics: String? = null,
@@ -115,6 +148,11 @@ class LrclibClient(
             syncedLyrics?.let { LrcParser.parse(it) }?.takeIf { it.isNotEmpty() }?.let { return Lyrics.Synced(it) }
             val plain = plainLyrics?.lines()?.map { it.trim() }?.dropWhile { it.isEmpty() }?.dropLastWhile { it.isEmpty() }
             return plain?.takeIf { it.isNotEmpty() }?.let { Lyrics.Plain(it) }
+        }
+
+        fun toCandidate(): Candidate? {
+            val lyrics = toLyrics() ?: return null
+            return Candidate(id, trackName.orEmpty(), artistName.orEmpty(), albumName, duration?.let { (it * 1000).roundToLong() }, lyrics)
         }
     }
 

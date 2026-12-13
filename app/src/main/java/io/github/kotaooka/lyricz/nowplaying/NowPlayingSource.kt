@@ -10,6 +10,7 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -98,14 +99,21 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
 
     override fun send(command: PlayerCommand) {
         val controller = current ?: return
-        val controls = controller.transportControls
         when (command) {
-            PlayerCommand.TogglePlay ->
-                if (controller.playbackState?.state == PlaybackState.STATE_PLAYING) controls.pause() else controls.play()
-            PlayerCommand.Next -> controls.skipToNext()
-            PlayerCommand.Previous -> controls.skipToPrevious()
-            is PlayerCommand.SeekTo -> controls.seekTo(command.positionMs)
+            PlayerCommand.TogglePlay -> press(
+                controller,
+                if (controller.playbackState?.state in activeStates) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY,
+            )
+            PlayerCommand.Next -> press(controller, KeyEvent.KEYCODE_MEDIA_NEXT)
+            PlayerCommand.Previous -> press(controller, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            is PlayerCommand.SeekTo -> controller.transportControls.seekTo(command.positionMs)
         }
+    }
+
+    private fun press(controller: MediaController, keyCode: Int) {
+        val now = SystemClock.uptimeMillis()
+        controller.dispatchMediaButtonEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
+        controller.dispatchMediaButtonEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
     }
 
     private fun toNowPlaying(controller: MediaController): NowPlaying? {
@@ -133,4 +141,16 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
 
     private fun artworkOf(meta: MediaMetadata): Bitmap? =
         meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART)
+
+    private companion object {
+        val activeStates = setOf(
+            PlaybackState.STATE_PLAYING,
+            PlaybackState.STATE_BUFFERING,
+            PlaybackState.STATE_CONNECTING,
+            PlaybackState.STATE_FAST_FORWARDING,
+            PlaybackState.STATE_REWINDING,
+            PlaybackState.STATE_SKIPPING_TO_NEXT,
+            PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+        )
+    }
 }

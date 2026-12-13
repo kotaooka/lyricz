@@ -31,9 +31,12 @@ Project page: https://kotaooka.github.io/lyricz/en/
 - Reads the song playing in Qobuz and finds its lyrics on [LRCLIB](https://lrclib.net). When Qobuz is not playing, it uses the song playing in another music app
 - With time-synced lyrics, the current line is shown large about a third of the way down the screen. Turn off "Sync" to scroll freely
 - "Translate" adds a translation under each line. The language is detected line by line, so K-pop lyrics that mix Korean and English get both kinds of lines translated. Translations are made on your device with Google ML Kit; lyrics are never sent anywhere
-- Play/pause, previous/next song and seeking from the bottom bar
+- Play/pause, previous/next song and seeking from the bottom bar. With time-synced lyrics, tap a line to jump to it
+- If the lyrics run early or late, use "︙" > "Adjust timing" to shift them 0.5 s at a time. The setting is remembered for each song
+- If the wrong lyrics appear or none are found, use "︙" > "Find other lyrics" to search LRCLIB with a different title or artist and pick a result. Your choice is remembered for that song
+- Lyrics you have seen are saved on your device and appear instantly next time, even without a connection
 - The "Lyrics" Quick Settings tile opens a lyrics sheet over the current app. Pull it up a little anywhere to go full screen, or pull it down to close
-- "Search in browser" opens a web search for the song when no lyrics are found
+- When no lyrics are found, use "Find other lyrics" or "Search in browser" (opens a web search for the song)
 - Update check: once a day when you open the app (can be turned off in Settings) and from "Check for updates", with a notice when a new version is out
 - The interface is in English and Japanese. If your device (or the app's own language setting) is Japanese, the app shows Japanese and translates into Japanese; otherwise it shows English and translates into English
 
@@ -44,7 +47,7 @@ Download `lyricz-vX.Y.Z.apk` from [Releases](https://github.com/kotaooka/lyricz/
 With adb (turn on USB debugging first):
 
 ```powershell
-adb install -r lyricz-v1.1.0.apk
+adb install -r lyricz-v1.2.0.apk
 ```
 
 ## How to use
@@ -56,10 +59,10 @@ adb install -r lyricz-v1.1.0.apk
 ## Limitations
 
 - Only songs on LRCLIB have lyrics, and some have no timing
-- If the title or artist is written differently from LRCLIB, the song may not be found
+- If the title or artist is written differently from LRCLIB, the song may not be found. Lyricz retries without notes such as brackets, "- Remaster" and "feat."; if that fails, use "Find other lyrics"
 - Translations are machine translations; metaphors and wordplay can be off
 - The first translation from each language downloads a model of about 30 MB
-- Playback buttons only work for actions the playing app accepts
+- Play/pause and previous/next are sent as media buttons. Qobuz does not accept seeking from other apps, so tapping the bar or a line does not seek in Qobuz (Lyricz tells you once and then shows the bar as position only)
 
 ## What is sent
 

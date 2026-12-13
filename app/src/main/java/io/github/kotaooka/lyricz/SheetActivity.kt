@@ -148,6 +148,14 @@ class SheetActivity : ComponentActivity() {
                             onToggleSync = vm::toggleSync,
                             onControl = vm::control,
                             onSeek = vm::seekTo,
+                            onSeekLine = vm::seekToLine,
+                            onShiftOffset = vm::shiftOffset,
+                            onResetOffset = vm::resetOffset,
+                            onOpenSearch = vm::openSearch,
+                            onSearch = vm::search,
+                            onChoose = vm::choose,
+                            onCloseSearch = vm::closeSearch,
+                            onClearNotice = vm::clearNotice,
                             onOpenSettings = {
                                 startActivity(
                                     Intent(this@SheetActivity, MainActivity::class.java)

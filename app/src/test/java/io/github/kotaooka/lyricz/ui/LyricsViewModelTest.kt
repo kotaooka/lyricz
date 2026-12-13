@@ -5,6 +5,10 @@ import io.github.kotaooka.lyricz.lyrics.Lyrics
 import io.github.kotaooka.lyricz.lyrics.LyricsRepository
 import io.github.kotaooka.lyricz.lyrics.LyricsResult
 import io.github.kotaooka.lyricz.lyrics.LyricsSource
+import io.github.kotaooka.lyricz.lyrics.Candidate
+import io.github.kotaooka.lyricz.lyrics.LyricsStore
+import io.github.kotaooka.lyricz.lyrics.Saved
+import io.github.kotaooka.lyricz.lyrics.SearchResult
 import io.github.kotaooka.lyricz.lyrics.TrackQuery
 import io.github.kotaooka.lyricz.nowplaying.FeedState
 import io.github.kotaooka.lyricz.nowplaying.NowPlaying
@@ -18,6 +22,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -83,7 +88,25 @@ class LyricsViewModelTest {
 
     private var target = "ja"
 
-    private fun viewModel() = LyricsViewModel(feed, LyricsRepository(source), translator, defaultTranslation) { target }
+    private val store = object : LyricsStore {
+        val saved = mutableMapOf<TrackQuery, Saved>()
+        override suspend fun read(query: TrackQuery) = saved[query]
+        override suspend fun write(query: TrackQuery, value: Saved) {
+            saved[query] = value
+        }
+    }
+
+    private val searches = mutableListOf<String>()
+    private var searchResult: SearchResult = SearchResult.Found(listOf(candidate))
+
+    private fun viewModel() = LyricsViewModel(
+        feed,
+        LyricsRepository(source, store, search = { searches += it; searchResult }),
+        translator,
+        defaultTranslation,
+        { target },
+        { dispatcher.scheduler.currentTime },
+    )
 
     private fun song(title: String = "Paper Moons Over Lisbon", position: Long = 60_000) = NowPlaying(
         packageName = "com.qobuz.music",
@@ -210,6 +233,8 @@ class LyricsViewModelTest {
 
     private companion object {
         val synced = Lyrics.Synced(listOf(LyricLine(41_000, "I folded every letter"), LyricLine(61_000, "Paper moons over Lisbon")))
+        val chosenLyrics = Lyrics.Plain(listOf("Low tide", "Letters"))
+        val candidate = Candidate(9, "Paper Moons Over Lisbon (Live)", "The Harbor Lights", null, 241_000, chosenLyrics)
     }
 
     @Test
@@ -269,5 +294,223 @@ class LyricsViewModelTest {
         vm.checkTranslationTarget()
         advanceUntilIdle()
         assertEquals(listOf("ja"), translator.targets)
+    }
+
+    @Test
+    fun `時刻つきの行を押すとその行の時刻へ移る`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.seekToLine(1)
+        assertEquals(listOf(PlayerCommand.SeekTo(61_000)), feed.sent)
+    }
+
+    @Test
+    fun `シークできないアプリや時刻の無い歌詞では行を押しても移らない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song().copy(canSeek = false))
+        vm.seekToLine(1)
+        source.results += LyricsResult.Found(Lyrics.Plain(listOf("a", "b")))
+        play(song("Low Tide"))
+        vm.seekToLine(1)
+        assertEquals(emptyList<PlayerCommand>(), feed.sent)
+    }
+
+    @Test
+    fun `歌詞を遅らせると行を押したときの時刻もその分遅れる`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.shiftOffset(500)
+        vm.shiftOffset(500)
+        advanceUntilIdle()
+        assertEquals(1000L, vm.state.value.offsetMs)
+        vm.seekToLine(1)
+        assertEquals(listOf(PlayerCommand.SeekTo(62_000)), feed.sent)
+    }
+
+    @Test
+    fun `ずらした時間は曲ごとに保存され次に流れたときにも使う`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.shiftOffset(-500)
+        advanceUntilIdle()
+        play(song("Low Tide"))
+        assertEquals(0L, vm.state.value.offsetMs)
+        play(song())
+        assertEquals(-500L, vm.state.value.offsetMs)
+        vm.resetOffset()
+        advanceUntilIdle()
+        assertEquals(0L, vm.state.value.offsetMs)
+        assertEquals(0L, store.saved[song().query]!!.offsetMs)
+    }
+
+    @Test
+    fun `別の歌詞を探すを開くと注記を外した曲名とアーティストが入っている`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song("Paper Moons Over Lisbon - 2011 Remaster"))
+        vm.openSearch()
+        assertEquals(SearchUi(text = "Paper Moons Over Lisbon The Harbor Lights"), vm.state.value.search)
+    }
+
+    @Test
+    fun `検索すると候補が出て選ぶとその歌詞になり保存される`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.openSearch()
+        vm.search("paper moons")
+        assertEquals(SearchUi.Status.Searching, vm.state.value.search?.status)
+        advanceUntilIdle()
+        assertEquals(listOf("paper moons"), searches)
+        assertEquals(SearchUi(text = "paper moons", status = SearchUi.Status.Results(listOf(candidate))), vm.state.value.search)
+        vm.choose(candidate)
+        advanceUntilIdle()
+        assertEquals(null, vm.state.value.search)
+        assertEquals(Content.Plain(chosenLyrics.lines), vm.state.value.content)
+        assertEquals(Saved(chosenLyrics, store.saved[song().query]!!.savedAtMs, chosen = true), store.saved[song().query])
+    }
+
+    @Test
+    fun `選んだ歌詞に訳を出していれば訳し直す`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.toggleTranslation()
+        advanceUntilIdle()
+        vm.openSearch()
+        vm.choose(candidate)
+        advanceUntilIdle()
+        assertEquals(Translation.Shown(listOf("訳:Low tide", "訳:Letters")), vm.state.value.translation)
+    }
+
+    @Test
+    fun `検索に失敗したら失敗を出し閉じると消える`() = runTest(dispatcher) {
+        searchResult = SearchResult.Failed(LyricsResult.Failed.Reason.Network)
+        val vm = viewModel()
+        play(song())
+        vm.openSearch()
+        vm.search("paper")
+        advanceUntilIdle()
+        assertEquals(SearchUi.Status.Failed, vm.state.value.search?.status)
+        vm.closeSearch()
+        assertEquals(null, vm.state.value.search)
+    }
+
+    @Test
+    fun `空の言葉では検索しない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.openSearch()
+        vm.search("   ")
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), searches)
+    }
+
+    @Test
+    fun `同期を切っているときに行を押すと移って同期に戻る`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.toggleSync()
+        vm.seekToLine(0)
+        assertEquals(listOf(PlayerCommand.SeekTo(41_000)), feed.sent)
+        assertEquals(true, vm.state.value.syncEnabled)
+    }
+
+    @Test
+    fun `シークしても再生位置が動かないことが2回続けばそのアプリではシークできないと知らせ以後は送らない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.seekToLine(0)
+        advanceTimeBy(4_000)
+        assertEquals(false, vm.state.value.seekUnsupported)
+        assertEquals(null, vm.state.value.notice)
+        vm.seekToLine(0)
+        advanceTimeBy(4_000)
+        assertEquals(true, vm.state.value.seekUnsupported)
+        assertEquals(Notice.SeekUnsupported, vm.state.value.notice)
+        vm.seekToLine(1)
+        vm.seekTo(0.5f)
+        assertEquals(listOf(PlayerCommand.SeekTo(41_000), PlayerCommand.SeekTo(41_000)), feed.sent)
+        play(song("Low Tide"))
+        assertEquals(true, vm.state.value.seekUnsupported)
+        assertEquals(null, vm.state.value.notice)
+    }
+
+    @Test
+    fun `シークして再生位置が移ればシークできるままにする`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.seekToLine(0)
+        advanceTimeBy(300)
+        feed.state.value = FeedState.Playing(song(position = 41_000).copy(positionUpdatedAtMs = dispatcher.scheduler.currentTime))
+        advanceTimeBy(2_500)
+        assertEquals(false, vm.state.value.seekUnsupported)
+        assertEquals(null, vm.state.value.notice)
+    }
+
+    @Test
+    fun `知らせを消せる`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        repeat(2) {
+            vm.seekToLine(0)
+            advanceTimeBy(4_000)
+        }
+        vm.clearNotice()
+        assertEquals(null, vm.state.value.notice)
+    }
+
+    @Test
+    fun `一時停止中や曲の終わり近くへのシークや別の操作をしたときはシークの確認をしない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song().copy(isPlaying = false))
+        repeat(2) {
+            vm.seekToLine(0)
+            advanceTimeBy(4_000)
+        }
+        assertEquals(false, vm.state.value.seekUnsupported)
+        play(song())
+        repeat(2) {
+            vm.seekTo(0.99f)
+            advanceTimeBy(4_000)
+        }
+        assertEquals(false, vm.state.value.seekUnsupported)
+        repeat(2) {
+            vm.seekToLine(0)
+            vm.control(PlayerCommand.Previous)
+            advanceTimeBy(4_000)
+        }
+        assertEquals(false, vm.state.value.seekUnsupported)
+    }
+
+    @Test
+    fun `同じ知らせがもう一度出ると知らせの番号が変わる`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        repeat(2) {
+            vm.seekToLine(0)
+            advanceTimeBy(4_000)
+        }
+        val first = vm.state.value.noticeId
+        vm.seekToLine(0)
+        assertEquals(Notice.SeekUnsupported, vm.state.value.notice)
+        assertEquals(first + 1, vm.state.value.noticeId)
+    }
+
+    @Test
+    fun `検索を開いた後に曲が変わったら古い候補を選んでも新しい曲には保存しない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.openSearch()
+        play(song("Low Tide"))
+        vm.choose(candidate)
+        advanceUntilIdle()
+        assertEquals(Content.Synced(synced.lines), vm.state.value.content)
+        assertEquals(false, store.saved[song("Low Tide").query]!!.chosen)
+    }
+
+    @Test
+    fun `検索の欄には注記を外した曲名と元のアーティストが入る`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song("Paper Moons (feat. Mara Vale)").copy(artist = "The Harbor Lights, Mara Vale"))
+        vm.openSearch()
+        assertEquals("Paper Moons The Harbor Lights, Mara Vale", vm.state.value.search?.text)
     }
 }

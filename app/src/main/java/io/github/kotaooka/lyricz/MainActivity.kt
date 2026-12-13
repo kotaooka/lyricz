@@ -84,6 +84,14 @@ class MainActivity : ComponentActivity() {
                         onToggleSync = vm::toggleSync,
                         onControl = vm::control,
                         onSeek = vm::seekTo,
+                        onSeekLine = vm::seekToLine,
+                        onShiftOffset = vm::shiftOffset,
+                        onResetOffset = vm::resetOffset,
+                        onOpenSearch = vm::openSearch,
+                        onSearch = vm::search,
+                        onChoose = vm::choose,
+                        onCloseSearch = vm::closeSearch,
+                        onClearNotice = vm::clearNotice,
                         onOpenSettings = { showSettings = true },
                         banner = banner?.let { release ->
                             {
@@ -113,9 +121,15 @@ class MainActivity : ComponentActivity() {
 const val EXTRA_OPEN_SETTINGS = "io.github.kotaooka.lyricz.OPEN_SETTINGS"
 
 fun lyricsViewModelFactory(app: LyriczApp) = viewModelFactory {
-    initializer { LyricsViewModel(app.feed, app.repository, app.translator, app.settings.translateByDefault) {
-        TranslationTarget.of(java.util.Locale.getDefault())
-    } }
+    initializer {
+        LyricsViewModel(
+            feed = app.feed,
+            repository = app.repository,
+            translator = app.translator,
+            translateByDefault = app.settings.translateByDefault,
+            translationTarget = { TranslationTarget.of(java.util.Locale.getDefault()) },
+        )
+    }
 }
 
 @Composable

@@ -30,6 +30,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import io.github.kotaooka.lyricz.lyrics.Candidate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -104,6 +106,14 @@ fun LyricsScreen(
     onOpenSettings: () -> Unit,
     onControl: (PlayerCommand) -> Unit = {},
     onSeek: (Float) -> Unit = {},
+    onSeekLine: (Int) -> Unit = {},
+    onShiftOffset: (Long) -> Unit = {},
+    onResetOffset: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    onSearch: (String) -> Unit = {},
+    onChoose: (Candidate) -> Unit = {},
+    onCloseSearch: () -> Unit = {},
+    onClearNotice: () -> Unit = {},
     banner: (@Composable () -> Unit)? = null,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
@@ -118,12 +128,35 @@ fun LyricsScreen(
                 when (state.screen) {
                     Screen.Idle -> Message(stringResource(R.string.idle_title), stringResource(R.string.idle_body))
                     Screen.NeedsAccess -> Message(stringResource(R.string.idle_title), stringResource(R.string.access_short))
-                    Screen.Track -> Body(state, onRetry)
+                    Screen.Track -> Body(state, onRetry, onSeekLine, onOpenSearch)
+                }
+                if (state.notice == Notice.SeekUnsupported) {
+                    LaunchedEffect(state.noticeId) {
+                        delay(6_000)
+                        onClearNotice()
+                    }
+                    Text(
+                        stringResource(R.string.seek_unsupported),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable(onClick = onClearNotice)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .testTag("notice"),
+                    )
                 }
             }
             if (state.screen == Screen.Track && track != null) {
-                ControlBar(state, track, onToggleTranslation, onToggleSync, onControl, onSeek, compact)
+                ControlBar(state, track, onToggleTranslation, onToggleSync, onControl, onSeek, onShiftOffset, onResetOffset, onOpenSearch, compact)
             }
+        }
+        val search = state.search
+        if (search != null && state.screen == Screen.Track) {
+            SearchSheet(search, track?.durationMs, onSearch, onChoose, onCloseSearch)
         }
     }
 }
@@ -177,14 +210,19 @@ private fun TrackBar(track: NowPlaying?, onOpenSettings: () -> Unit, compact: Bo
 }
 
 @Composable
-private fun Body(state: LyricsUiState, onRetry: () -> Unit) {
+private fun Body(state: LyricsUiState, onRetry: () -> Unit, onSeekLine: (Int) -> Unit, onOpenSearch: () -> Unit) {
     val track = state.track ?: return
     val context = LocalContext.current
     when (val content = state.content) {
         Content.None, Content.Loading -> Message(stringResource(R.string.loading), null, busy = true)
         Content.Instrumental -> Message(stringResource(R.string.instrumental), null)
-        Content.NotFound -> Message(stringResource(R.string.not_found), stringResource(R.string.not_found_body)) {
-            Button(onClick = { openSearch(context, track) }) { Text(stringResource(R.string.search_browser)) }
+        Content.NotFound -> Message(stringResource(R.string.not_found), stringResource(R.string.not_found_body2)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = onOpenSearch, modifier = Modifier.testTag("find_other")) { Text(stringResource(R.string.find_other)) }
+                OutlinedButton(onClick = { openSearch(context, track) }) {
+                    Text(stringResource(R.string.search_browser), color = MaterialTheme.colorScheme.onBackground)
+                }
+            }
         }
         is Content.Failed -> Message(
             stringResource(if (content.reason == LyricsResult.Failed.Reason.Network) R.string.failed_network else R.string.failed_server),
@@ -195,12 +233,14 @@ private fun Body(state: LyricsUiState, onRetry: () -> Unit) {
         is Content.Synced -> LyricLines(
             texts = content.lines.map { it.text },
             translations = (state.translation as? Translation.Shown)?.lines,
-            currentIndex = if (state.syncEnabled) rememberCurrentIndex(track) { LineLocator.indexAt(content.lines, it) } else null,
+            currentIndex = if (state.syncEnabled) rememberCurrentIndex(track) { LineLocator.indexAt(content.lines, it - state.offsetMs) } else null,
+            onTap = if (track.canSeek && !state.seekUnsupported) onSeekLine else null,
         )
         is Content.Plain -> LyricLines(
             texts = content.lines,
             translations = (state.translation as? Translation.Shown)?.lines,
             currentIndex = null,
+            onTap = null,
         )
     }
 }
@@ -219,7 +259,7 @@ private fun rememberCurrentIndex(track: NowPlaying, locate: (Long) -> Int): Int 
 }
 
 @Composable
-private fun LyricLines(texts: List<String>, translations: List<String>?, currentIndex: Int?) {
+private fun LyricLines(texts: List<String>, translations: List<String>?, currentIndex: Int?, onTap: ((Int) -> Unit)?) {
     val listState = remember(texts) { LazyListState() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val anchor = maxHeight * 0.36f
@@ -233,14 +273,14 @@ private fun LyricLines(texts: List<String>, translations: List<String>?, current
         ) {
             itemsIndexed(texts, key = { index, _ -> index }) { index, text ->
                 val distance = currentIndex?.let { if (it < 0) index + 1 else abs(index - it) }
-                LyricRow(text, translations?.getOrNull(index), distance)
+                LyricRow(text, translations?.getOrNull(index), distance, onTap?.let { tap -> { tap(index) } })
             }
         }
     }
 }
 
 @Composable
-private fun LyricRow(text: String, translation: String?, distance: Int?) {
+private fun LyricRow(text: String, translation: String?, distance: Int?, onTap: (() -> Unit)?) {
     val gold = MaterialTheme.colorScheme.primary
     val current = distance == 0
     val alpha = when (distance) {
@@ -255,9 +295,11 @@ private fun LyricRow(text: String, translation: String?, distance: Int?) {
         else -> 1.4.dp
     }
     val barWidth = with(LocalDensity.current) { 4.dp.toPx() }
+    val seekLabel = stringResource(R.string.line_seek)
     Column(
         Modifier
             .fillMaxWidth()
+            .then(if (onTap != null) Modifier.clickable(onClickLabel = seekLabel, onClick = onTap) else Modifier)
             .padding(horizontal = 28.dp)
             .animateContentSize(tween(450))
             .drawBehind {
@@ -298,9 +340,13 @@ private fun ControlBar(
     onToggleSync: () -> Unit,
     onControl: (PlayerCommand) -> Unit,
     onSeek: (Float) -> Unit,
+    onShiftOffset: (Long) -> Unit,
+    onResetOffset: () -> Unit,
+    onOpenSearch: () -> Unit,
     compact: Boolean,
 ) {
     val glass = LocalGlass.current
+    var showTiming by remember(track.query) { mutableStateOf(false) }
     val context = LocalContext.current
     val synced = state.content is Content.Synced
     val hasLines = synced || state.content is Content.Plain
@@ -325,7 +371,7 @@ private fun ControlBar(
             val fraction = dragging ?: (position.toFloat() / duration).coerceIn(0f, 1f)
             SeekBar(
                 fraction = fraction,
-                enabled = track.canSeek,
+                enabled = track.canSeek && !state.seekUnsupported,
                 onDrag = { dragging = it },
                 onDone = {
                     dragging?.let(onSeek)
@@ -353,6 +399,9 @@ private fun ControlBar(
                 Transport(track.isPlaying, onControl)
             }
         }
+        if (showTiming && synced) {
+            TimingPanel(state.offsetMs, onShiftOffset, onResetOffset) { showTiming = false }
+        }
         translationNote(state.translation)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
@@ -370,14 +419,20 @@ private fun ControlBar(
                     ToggleChip(stringResource(R.string.sync), state.syncEnabled, onToggleSync, "toggle_sync")
                 }
             }
-            if (state.content !is Content.NotFound) {
-                OutlinedButton(
-                    onClick = { openSearch(context, track) },
-                    modifier = Modifier.heightIn(min = 44.dp).testTag("search"),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                ) {
-                    Text(stringResource(R.string.search_browser), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (synced && state.offsetMs != 0L && !showTiming) {
+                    Text(
+                        androidx.compose.ui.res.stringResource(R.string.timing_value, formatOffset(state.offsetMs)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
+                MoreMenu(
+                    showTiming = synced,
+                    onFindOther = onOpenSearch,
+                    onTiming = { showTiming = true },
+                    onBrowser = { openSearch(context, track) },
+                )
             }
         }
     }
