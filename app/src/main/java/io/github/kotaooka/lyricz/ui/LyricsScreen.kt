@@ -113,6 +113,7 @@ fun LyricsScreen(
     onSearch: (String) -> Unit = {},
     onChoose: (Candidate) -> Unit = {},
     onCloseSearch: () -> Unit = {},
+    onClearNotice: () -> Unit = {},
     banner: (@Composable () -> Unit)? = null,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
@@ -128,6 +129,25 @@ fun LyricsScreen(
                     Screen.Idle -> Message(stringResource(R.string.idle_title), stringResource(R.string.idle_body))
                     Screen.NeedsAccess -> Message(stringResource(R.string.idle_title), stringResource(R.string.access_short))
                     Screen.Track -> Body(state, onRetry, onSeekLine, onOpenSearch)
+                }
+                if (state.notice == Notice.SeekUnsupported) {
+                    LaunchedEffect(state.notice) {
+                        delay(6_000)
+                        onClearNotice()
+                    }
+                    Text(
+                        stringResource(R.string.seek_unsupported),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable(onClick = onClearNotice)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .testTag("notice"),
+                    )
                 }
             }
             if (state.screen == Screen.Track && track != null) {
@@ -214,7 +234,7 @@ private fun Body(state: LyricsUiState, onRetry: () -> Unit, onSeekLine: (Int) ->
             texts = content.lines.map { it.text },
             translations = (state.translation as? Translation.Shown)?.lines,
             currentIndex = if (state.syncEnabled) rememberCurrentIndex(track) { LineLocator.indexAt(content.lines, it - state.offsetMs) } else null,
-            onTap = if (track.canSeek) onSeekLine else null,
+            onTap = if (track.canSeek && !state.seekUnsupported) onSeekLine else null,
         )
         is Content.Plain -> LyricLines(
             texts = content.lines,
@@ -351,7 +371,7 @@ private fun ControlBar(
             val fraction = dragging ?: (position.toFloat() / duration).coerceIn(0f, 1f)
             SeekBar(
                 fraction = fraction,
-                enabled = track.canSeek,
+                enabled = track.canSeek && !state.seekUnsupported,
                 onDrag = { dragging = it },
                 onDone = {
                     dragging?.let(onSeek)

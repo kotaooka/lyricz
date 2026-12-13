@@ -75,4 +75,5 @@
     <string name="line_seek">この行へ移る</string>
     <string name="timing_earlier_short">早く</string>
     <string name="timing_later_short">遅く</string>
+    <string name="seek_unsupported">このアプリは Lyricz からのシークを受け付けません。再生位置は音楽アプリで変えてください</string>
 </resources>

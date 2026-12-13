@@ -76,4 +76,5 @@
     <string name="line_seek">Jump to this line</string>
     <string name="timing_earlier_short">Earlier</string>
     <string name="timing_later_short">Later</string>
+    <string name="seek_unsupported">This app doesn\'t accept seeking from Lyricz. Change the position in your music app</string>
 </resources>

@@ -24,6 +24,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import android.os.SystemClock
+import kotlin.math.abs
 
 enum class Screen { NeedsAccess, Idle, Track }
 
@@ -56,6 +59,8 @@ data class SearchUi(val text: String = "", val status: Status = Status.Idle) {
     }
 }
 
+enum class Notice { SeekUnsupported }
+
 data class LyricsUiState(
     val screen: Screen = Screen.Idle,
     val track: NowPlaying? = null,
@@ -64,6 +69,8 @@ data class LyricsUiState(
     val syncEnabled: Boolean = true,
     val offsetMs: Long = 0,
     val search: SearchUi? = null,
+    val seekUnsupported: Boolean = false,
+    val notice: Notice? = null,
 )
 
 class LyricsViewModel(
@@ -72,6 +79,7 @@ class LyricsViewModel(
     private val translator: LineTranslator,
     translateByDefault: Flow<Boolean>,
     private val translationTarget: () -> String = { "ja" },
+    private val clock: () -> Long = { SystemClock.elapsedRealtime() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(LyricsUiState())
     val state: StateFlow<LyricsUiState> = _state.asStateFlow()
@@ -82,6 +90,8 @@ class LyricsViewModel(
     private var loadJob: Job? = null
     private var translateJob: Job? = null
     private var searchJob: Job? = null
+    private var seekCheckJob: Job? = null
+    private val seekBlocked = mutableSetOf<String>()
 
     init {
         viewModelScope.launch { feed.state.collect(::onFeed) }
@@ -102,7 +112,7 @@ class LyricsViewModel(
 
     fun seekTo(fraction: Float) {
         val duration = _state.value.track?.durationMs?.takeIf { it > 0 } ?: return
-        feed.send(PlayerCommand.SeekTo((duration * fraction.coerceIn(0f, 1f)).toLong()))
+        sendSeek((duration * fraction.coerceIn(0f, 1f)).toLong())
     }
 
     fun seekToLine(index: Int) {
@@ -110,8 +120,30 @@ class LyricsViewModel(
         val track = state.track ?: return
         if (!track.canSeek) return
         val line = (state.content as? Content.Synced)?.lines?.getOrNull(index) ?: return
-        feed.send(PlayerCommand.SeekTo((line.timeMs + state.offsetMs).coerceAtLeast(0)))
+        if (!sendSeek((line.timeMs + state.offsetMs).coerceAtLeast(0))) return
         if (!state.syncEnabled) _state.update { it.copy(syncEnabled = true) }
+    }
+
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+
+    private fun sendSeek(targetMs: Long): Boolean {
+        val track = _state.value.track ?: return false
+        if (track.packageName in seekBlocked) {
+            _state.update { it.copy(notice = Notice.SeekUnsupported) }
+            return false
+        }
+        feed.send(PlayerCommand.SeekTo(targetMs))
+        seekCheckJob?.cancel()
+        seekCheckJob = viewModelScope.launch {
+            delay(SEEK_CHECK_MS)
+            val now = _state.value.track ?: return@launch
+            if (now.packageName != track.packageName || now.query != track.query) return@launch
+            if (abs(now.positionAt(clock()) - targetMs) > SEEK_TOLERANCE_MS) {
+                seekBlocked += track.packageName
+                _state.update { it.copy(seekUnsupported = true, notice = Notice.SeekUnsupported) }
+            }
+        }
+        return true
     }
 
     fun shiftOffset(deltaMs: Long) = saveOffset((_state.value.offsetMs + deltaMs).coerceIn(-MAX_OFFSET_MS, MAX_OFFSET_MS))
@@ -183,7 +215,9 @@ class LyricsViewModel(
             FeedState.NoAccess -> _state.update { it.copy(screen = Screen.NeedsAccess) }
             FeedState.Idle -> _state.update { it.copy(screen = Screen.Idle, track = null) }
             is FeedState.Playing -> {
-                _state.update { it.copy(screen = Screen.Track, track = feedState.track) }
+                _state.update {
+                    it.copy(screen = Screen.Track, track = feedState.track, seekUnsupported = feedState.track.packageName in seekBlocked)
+                }
                 val query = feedState.track.query
                 if (query != loadedQuery) load(query)
             }
@@ -195,7 +229,8 @@ class LyricsViewModel(
         loadJob?.cancel()
         translateJob?.cancel()
         searchJob?.cancel()
-        _state.update { it.copy(content = Content.Loading, translation = Translation.Off, offsetMs = 0, search = null) }
+        seekCheckJob?.cancel()
+        _state.update { it.copy(content = Content.Loading, translation = Translation.Off, offsetMs = 0, search = null, notice = null) }
         loadJob = viewModelScope.launch {
             val content = contentOf(repository.lyricsFor(query))
             val offset = repository.offsetFor(query)
@@ -240,5 +275,7 @@ class LyricsViewModel(
 
     private companion object {
         const val MAX_OFFSET_MS = 30_000L
+        const val SEEK_CHECK_MS = 2_000L
+        const val SEEK_TOLERANCE_MS = 4_000L
     }
 }

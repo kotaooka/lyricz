@@ -22,6 +22,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -103,7 +104,9 @@ class LyricsViewModelTest {
         LyricsRepository(source, store, search = { searches += it; searchResult }),
         translator,
         defaultTranslation,
-    ) { target }
+        { target },
+        { dispatcher.scheduler.currentTime },
+    )
 
     private fun song(title: String = "Paper Moons Over Lisbon", position: Long = 60_000) = NowPlaying(
         packageName = "com.qobuz.music",
@@ -408,5 +411,43 @@ class LyricsViewModelTest {
         vm.seekToLine(0)
         assertEquals(listOf(PlayerCommand.SeekTo(41_000)), feed.sent)
         assertEquals(true, vm.state.value.syncEnabled)
+    }
+
+    @Test
+    fun `シークしても再生位置が動かなければそのアプリではシークできないと知らせ以後は送らない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.seekToLine(0)
+        advanceTimeBy(2_500)
+        assertEquals(true, vm.state.value.seekUnsupported)
+        assertEquals(Notice.SeekUnsupported, vm.state.value.notice)
+        vm.seekToLine(1)
+        vm.seekTo(0.5f)
+        assertEquals(listOf(PlayerCommand.SeekTo(41_000)), feed.sent)
+        play(song("Low Tide"))
+        assertEquals(true, vm.state.value.seekUnsupported)
+        assertEquals(null, vm.state.value.notice)
+    }
+
+    @Test
+    fun `シークして再生位置が移ればシークできるままにする`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.seekToLine(0)
+        advanceTimeBy(300)
+        feed.state.value = FeedState.Playing(song(position = 41_000).copy(positionUpdatedAtMs = dispatcher.scheduler.currentTime))
+        advanceTimeBy(2_500)
+        assertEquals(false, vm.state.value.seekUnsupported)
+        assertEquals(null, vm.state.value.notice)
+    }
+
+    @Test
+    fun `知らせを消せる`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.seekToLine(0)
+        advanceTimeBy(2_500)
+        vm.clearNotice()
+        assertEquals(null, vm.state.value.notice)
     }
 }

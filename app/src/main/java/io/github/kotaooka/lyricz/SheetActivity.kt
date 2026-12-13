@@ -155,6 +155,7 @@ class SheetActivity : ComponentActivity() {
                             onSearch = vm::search,
                             onChoose = vm::choose,
                             onCloseSearch = vm::closeSearch,
+                            onClearNotice = vm::clearNotice,
                             onOpenSettings = {
                                 startActivity(
                                     Intent(this@SheetActivity, MainActivity::class.java)
