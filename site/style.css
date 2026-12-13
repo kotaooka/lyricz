@@ -364,7 +364,6 @@ button:focus-visible {
 
 table {
   width: 100%;
-  min-width: 560px;
   border-collapse: collapse;
   font-size: 0.9375rem;
 }
@@ -379,6 +378,11 @@ td {
 
 th {
   font-weight: 700;
+}
+
+th:first-child,
+td:first-child {
+  width: 34%;
 }
 
 .foot {

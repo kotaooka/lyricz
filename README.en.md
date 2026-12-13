@@ -40,6 +40,17 @@ Project page: https://kotaooka.github.io/lyricz/en/
 - Update check: once a day when you open the app (can be turned off in Settings) and from "Check for updates", with a notice when a new version is out
 - The interface is in English and Japanese. If your device (or the app's own language setting) is Japanese, the app shows Japanese and translates into Japanese; otherwise it shows English and translates into English
 
+## Supported apps
+
+| App | Lyrics and translation | Play/pause, previous/next | Seeking |
+|---|---|---|---|
+| Qobuz | Yes | Yes | No (Qobuz does not accept it) |
+| Poweramp | Yes | Yes | Yes |
+| YouTube Music | Yes | Yes | Yes |
+| Other music apps | Not tested | Not tested | Not tested |
+
+Lyricz has been tested with Qobuz, Poweramp and YouTube Music on an Xperia 1 VI (Android 16). Music apps that show the playing song and playback buttons in notifications or on the lock screen (apps that use a media session) should work the same way. When Qobuz is playing, Lyricz follows Qobuz. If you try another app, please tell us whether it worked in [Issues](https://github.com/kotaooka/lyricz/issues).
+
 ## Install
 
 Download `lyricz-vX.Y.Z.apk` from [Releases](https://github.com/kotaooka/lyricz/releases/latest). Android 9 or later.
