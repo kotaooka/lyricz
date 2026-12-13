@@ -1,0 +1,147 @@
+package io.github.kotaooka.lyricz.lyrics
+
+import kotlinx.coroutines.test.runTest
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class LrclibClientTest {
+    private lateinit var server: MockWebServer
+    private val waits = mutableListOf<Long>()
+    private lateinit var client: LrclibClient
+
+    private val query = TrackQuery(
+        title = "Paper Moons Over Lisbon",
+        artist = "The Harbor Lights",
+        album = "Low Tide Letters",
+        durationMs = 213_600,
+    )
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+        client = LrclibClient(
+            baseUrl = server.url("/"),
+            http = OkHttpClient(),
+            userAgent = "Lyricz/1.0.0 (https://github.com/kotaooka/lyricz)",
+            sleeper = { waits += it },
+            jitter = { 0 },
+        )
+    }
+
+    @After
+    fun tearDown() {
+        server.close()
+    }
+
+    private fun json(body: String, code: Int = 200) =
+        MockResponse.Builder().code(code).addHeader("Content-Type", "application/json").body(body).build()
+
+    private fun record(
+        synced: String? = null,
+        plain: String? = null,
+        instrumental: Boolean = false,
+        duration: Double = 214.0,
+    ) = """{"id":1,"name":"Paper Moons Over Lisbon","trackName":"Paper Moons Over Lisbon",
+        "artistName":"The Harbor Lights","albumName":"Low Tide Letters","duration":$duration,
+        "instrumental":$instrumental,"hasWordSync":false,
+        "plainLyrics":${plain?.let { "\"$it\"" } ?: "null"},
+        "syncedLyrics":${synced?.let { "\"$it\"" } ?: "null"},"lyricsfile":"x"}"""
+
+    @Test
+    fun `曲名とアーティストとアルバムと秒に丸めた長さとアプリ名を付けて取りに行く`() = runTest {
+        server.enqueue(json(record(synced = "[01:01.00]Paper moons over Lisbon")))
+        client.fetch(query)
+        val request = server.takeRequest()
+        val url = request.url
+        assertEquals("/api/get", url.encodedPath)
+        assertEquals("Paper Moons Over Lisbon", url.queryParameter("track_name"))
+        assertEquals("The Harbor Lights", url.queryParameter("artist_name"))
+        assertEquals("Low Tide Letters", url.queryParameter("album_name"))
+        assertEquals("214", url.queryParameter("duration"))
+        assertEquals("Lyricz/1.0.0 (https://github.com/kotaooka/lyricz)", request.headers["User-Agent"])
+    }
+
+    @Test
+    fun `時刻つきの歌詞があれば同期できる歌詞にする`() = runTest {
+        server.enqueue(json(record(synced = "[01:01.00]Paper moons over Lisbon\\n[01:05.00]hanging on a thread of blue", plain = "x")))
+        val result = client.fetch(query)
+        assertEquals(
+            LyricsResult.Found(
+                Lyrics.Synced(listOf(LyricLine(61_000, "Paper moons over Lisbon"), LyricLine(65_000, "hanging on a thread of blue"))),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun `時刻つきが無ければ普通の歌詞を行に分ける`() = runTest {
+        server.enqueue(json(record(plain = "Paper moons over Lisbon\\nhanging on a thread of blue")))
+        val result = client.fetch(query)
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("Paper moons over Lisbon", "hanging on a thread of blue"))), result)
+    }
+
+    @Test
+    fun `インストゥルメンタルの曲は歌詞のない曲にする`() = runTest {
+        server.enqueue(json(record(instrumental = true)))
+        assertEquals(LyricsResult.Found(Lyrics.Instrumental), client.fetch(query))
+    }
+
+    @Test
+    fun `見つからなければ曲名とアーティストで探し長さが2秒以内のものを使う`() = runTest {
+        server.enqueue(json("""{"message":"Failed to find specified track","name":"TrackNotFound","statusCode":404}""", 404))
+        server.enqueue(json("[${record(plain = "far", duration = 230.0)},${record(plain = "near", duration = 215.5)}]"))
+        val result = client.fetch(query)
+        server.takeRequest()
+        val search = server.takeRequest().url
+        assertEquals("/api/search", search.encodedPath)
+        assertEquals("Paper Moons Over Lisbon", search.queryParameter("track_name"))
+        assertEquals("The Harbor Lights", search.queryParameter("artist_name"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("near"))), result)
+    }
+
+    @Test
+    fun `探しても長さの合うものが無ければ見つからない`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[${record(plain = "far", duration = 230.0)}]"))
+        assertEquals(LyricsResult.NotFound, client.fetch(query))
+    }
+
+    @Test
+    fun `混んでいると言われたらRetryAfterの秒数だけ待ってから送り直す`() = runTest {
+        server.enqueue(MockResponse.Builder().code(429).addHeader("Retry-After", "2").body("{}").build())
+        server.enqueue(json(record(plain = "ok")))
+        val result = client.fetch(query)
+        assertEquals(listOf(2_000L), waits)
+        assertEquals(2, server.requestCount)
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("ok"))), result)
+    }
+
+    @Test
+    fun `混んでいる応答が3回続けば混雑で失敗にする`() = runTest {
+        repeat(3) { server.enqueue(MockResponse.Builder().code(503).addHeader("Retry-After", "1").body("busy").build()) }
+        val result = client.fetch(query)
+        assertEquals(LyricsResult.Failed(LyricsResult.Failed.Reason.Busy), result)
+        assertEquals(3, server.requestCount)
+        assertTrue(waits.all { it >= 1_000 })
+    }
+
+    @Test
+    fun `つながらなければ通信の失敗にする`() = runTest {
+        server.close()
+        assertEquals(LyricsResult.Failed(LyricsResult.Failed.Reason.Network), client.fetch(query))
+    }
+
+    @Test
+    fun `サーバーの不具合は再送せずサーバーの失敗にする`() = runTest {
+        server.enqueue(MockResponse.Builder().code(500).body("oops").build())
+        assertEquals(LyricsResult.Failed(LyricsResult.Failed.Reason.Server), client.fetch(query))
+        assertEquals(1, server.requestCount)
+    }
+}
