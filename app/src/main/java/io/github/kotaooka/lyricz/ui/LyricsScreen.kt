@@ -491,7 +491,7 @@ private fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit, ta
 private fun translationNote(translation: Translation): String? = when (translation) {
     Translation.Working -> stringResource(R.string.translation_working)
     Translation.Downloading -> stringResource(R.string.translation_downloading)
-    Translation.AlreadyJapanese -> stringResource(R.string.translation_japanese)
+    Translation.AlreadyInTarget -> stringResource(R.string.translation_already)
     Translation.Unsupported -> stringResource(R.string.translation_unsupported)
     Translation.Failed -> stringResource(R.string.translation_failed)
     else -> null

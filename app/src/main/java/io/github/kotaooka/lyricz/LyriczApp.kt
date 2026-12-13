@@ -5,7 +5,9 @@ import io.github.kotaooka.lyricz.lyrics.LrclibClient
 import io.github.kotaooka.lyricz.lyrics.LyricsRepository
 import io.github.kotaooka.lyricz.nowplaying.NowPlayingSource
 import io.github.kotaooka.lyricz.settings.SettingsStore
-import io.github.kotaooka.lyricz.translate.MlKitTranslator
+import io.github.kotaooka.lyricz.translate.LyricsTranslator
+import io.github.kotaooka.lyricz.translate.MlKitDetector
+import io.github.kotaooka.lyricz.translate.MlKitEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +19,8 @@ class LyriczApp : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val feed by lazy { NowPlayingSource(this) }
-    val translator by lazy { MlKitTranslator() }
+    val translationEngine by lazy { MlKitEngine() }
+    val translator by lazy { LyricsTranslator(MlKitDetector(), translationEngine) }
     val settings by lazy { SettingsStore(this, appScope) }
     val repository by lazy {
         val http = OkHttpClient.Builder()

@@ -55,7 +55,9 @@ class LyricsViewModelTest {
 
     private class FakeTranslator : LineTranslator {
         var gate: CompletableDeferred<Unit>? = null
-        override suspend fun translate(lines: List<String>, onDownloading: () -> Unit): TranslationOutcome {
+        val targets = mutableListOf<String>()
+        override suspend fun translate(lines: List<String>, target: String, onDownloading: () -> Unit): TranslationOutcome {
+            targets += target
             gate?.let {
                 onDownloading()
                 it.await()
@@ -79,7 +81,9 @@ class LyricsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = LyricsViewModel(feed, LyricsRepository(source), translator, defaultTranslation)
+    private var target = "ja"
+
+    private fun viewModel() = LyricsViewModel(feed, LyricsRepository(source), translator, defaultTranslation) { target }
 
     private fun song(title: String = "Paper Moons Over Lisbon", position: Long = 60_000) = NowPlaying(
         packageName = "com.qobuz.music",
@@ -232,5 +236,15 @@ class LyricsViewModelTest {
         play(song().copy(durationMs = null))
         vm.seekTo(0.5f)
         assertEquals(emptyList<PlayerCommand>(), feed.sent)
+    }
+
+    @Test
+    fun `端末の言語で決めた先の言語に訳す`() = runTest(dispatcher) {
+        target = "en"
+        val vm = viewModel()
+        play(song())
+        vm.toggleTranslation()
+        advanceUntilIdle()
+        assertEquals(listOf("en"), translator.targets)
     }
 }

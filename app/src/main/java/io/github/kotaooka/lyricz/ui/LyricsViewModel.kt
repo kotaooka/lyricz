@@ -39,7 +39,7 @@ sealed interface Translation {
     data object Working : Translation
     data object Downloading : Translation
     data class Shown(val lines: List<String>) : Translation
-    data object AlreadyJapanese : Translation
+    data object AlreadyInTarget : Translation
     data object Unsupported : Translation
     data object Failed : Translation
 }
@@ -57,6 +57,7 @@ class LyricsViewModel(
     private val repository: LyricsRepository,
     private val translator: LineTranslator,
     translateByDefault: Flow<Boolean>,
+    private val translationTarget: () -> String = { "ja" },
 ) : ViewModel() {
     private val _state = MutableStateFlow(LyricsUiState())
     val state: StateFlow<LyricsUiState> = _state.asStateFlow()
@@ -141,12 +142,12 @@ class LyricsViewModel(
         translateJob?.cancel()
         _state.update { it.copy(translation = Translation.Working) }
         translateJob = viewModelScope.launch {
-            val outcome = translator.translate(lines) {
+            val outcome = translator.translate(lines, translationTarget()) {
                 _state.update { it.copy(translation = Translation.Downloading) }
             }
             val translation = when (outcome) {
                 is TranslationOutcome.Done -> Translation.Shown(outcome.lines)
-                TranslationOutcome.AlreadyJapanese -> Translation.AlreadyJapanese
+                TranslationOutcome.AlreadyInTarget -> Translation.AlreadyInTarget
                 TranslationOutcome.Unsupported -> Translation.Unsupported
                 TranslationOutcome.Failed -> Translation.Failed
             }

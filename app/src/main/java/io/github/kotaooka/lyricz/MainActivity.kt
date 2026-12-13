@@ -1,5 +1,6 @@
 package io.github.kotaooka.lyricz
 
+import io.github.kotaooka.lyricz.translate.TranslationTarget
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
                             onKeepScreenOn = { app.appScope.launch { app.settings.setKeepScreenOn(it) } },
                             onTranslateByDefault = { app.appScope.launch { app.settings.setTranslateByDefault(it) } },
                             onDeleteModels = {
-                                app.appScope.launch { app.translator.deleteModels() }
+                                app.appScope.launch { app.translationEngine.deleteModels() }
                                 Toast.makeText(this, R.string.models_deleted, Toast.LENGTH_SHORT).show()
                             },
                         )
@@ -92,7 +93,9 @@ class MainActivity : ComponentActivity() {
 const val EXTRA_OPEN_SETTINGS = "io.github.kotaooka.lyricz.OPEN_SETTINGS"
 
 fun lyricsViewModelFactory(app: LyriczApp) = viewModelFactory {
-    initializer { LyricsViewModel(app.feed, app.repository, app.translator, app.settings.translateByDefault) }
+    initializer { LyricsViewModel(app.feed, app.repository, app.translator, app.settings.translateByDefault) {
+        TranslationTarget.of(java.util.Locale.getDefault())
+    } }
 }
 
 @Composable
