@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
+        android:localeConfig="@xml/locales_config"
         android:name=".LyriczApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
