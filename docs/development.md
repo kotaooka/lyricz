@@ -2,7 +2,7 @@
 
 ## 構成
 
-`:app` の 1 モジュール。パッケージは `io.github.kotaooka.lyricz`。
+`:app` の 1 モジュール。パッケージは `io.github.kotaooka.lyricz`。debug 版のアプリ ID は `io.github.kotaooka.lyricz.debug` で、Release の版と並べて入れられる（実機の Release の版を消さずに debug 版を試せる）。
 
 | 場所 | 役目 |
 |---|---|
@@ -55,19 +55,19 @@ adb -e install -r app\build\outputs\apk\debug\app-debug.apk
 通知へのアクセスは、画面の案内からオンにするか、次のコマンドで許可する。
 
 ```powershell
-adb -e shell cmd notification allow_listener io.github.kotaooka.lyricz/io.github.kotaooka.lyricz.nowplaying.MediaListener
+adb -e shell cmd notification allow_listener io.github.kotaooka.lyricz.debug/io.github.kotaooka.lyricz.nowplaying.MediaListener
 ```
 
-debug 版を入れると、ランチャーに「Lyricz テスト再生」が出る。開くと架空の曲が MediaSession で流れ、時刻つき・時刻なし・韓国語と英語が混ざった・見つからない曲を切り替えたり、再生・一時停止・10 秒送りを試せる。歌詞の画面の再生・一時停止・前後の曲・シークの命令も受け付ける（前後の曲は架空の曲を順に切り替える）。
+debug 版を入れると、ランチャーに「Lyricz テスト再生」が出る。開くと架空の曲が MediaSession で流れ、時刻つき・時刻なし・韓国語と英語が混ざった・見つからない曲を切り替えたり、再生・一時停止・10 秒送りを試せる。歌詞の画面の再生・一時停止・前後の曲・シークの命令も受け付ける（前後の曲は架空の曲を順に切り替える）。「別の歌詞を探す」で harbor・paper・unwritten を含む言葉を探すと、架空の候補が出る（それ以外の言葉は本物の LRCLIB に聞く）。
 
 画面の言葉と訳の先は、アプリの言語で切り替わる（API 33 以上）。
 
 ```powershell
-adb -e shell cmd locale set-app-locales io.github.kotaooka.lyricz --locales en-US
+adb -e shell cmd locale set-app-locales io.github.kotaooka.lyricz.debug --locales en-US
 ```
 
 ```powershell
-adb -e shell cmd locale set-app-locales io.github.kotaooka.lyricz --locales ja-JP
+adb -e shell cmd locale set-app-locales io.github.kotaooka.lyricz.debug --locales ja-JP
 ```
 
 文言は `res/values/strings.xml`（英語・既定）と `res/values-ja/strings.xml`（日本語）に置き、項目がそろっていることを `StringsTest` で確かめる。
@@ -75,11 +75,11 @@ adb -e shell cmd locale set-app-locales io.github.kotaooka.lyricz --locales ja-J
 タイルは次のコマンドで並べて押せる。
 
 ```powershell
-adb -e shell cmd statusbar add-tile io.github.kotaooka.lyricz/.tile.LyricsTileService
+adb -e shell cmd statusbar add-tile io.github.kotaooka.lyricz.debug/io.github.kotaooka.lyricz.tile.LyricsTileService
 ```
 
 ```powershell
-adb -e shell cmd statusbar click-tile io.github.kotaooka.lyricz/.tile.LyricsTileService
+adb -e shell cmd statusbar click-tile io.github.kotaooka.lyricz.debug/io.github.kotaooka.lyricz.tile.LyricsTileService
 ```
 
 ## LRCLIB との約束
@@ -87,6 +87,18 @@ adb -e shell cmd statusbar click-tile io.github.kotaooka.lyricz/.tile.LyricsTile
 - User-Agent は `Lyricz/<版> (https://github.com/kotaooka/lyricz)`
 - 1 つずつ順に送る。429・503 が返ったら `Retry-After`（1〜60 秒に丸める）に 30% までのゆらぎを足して待ち、3 回まで試す
 - まず `/api/get`（曲名・アーティスト・アルバム・長さ）で探し、無ければ `/api/search` の結果から長さが 2 秒以内のものを選ぶ
+- それでも無ければ、曲名の注記（括弧・「- 2011 Remaster」などの版の注記・feat.）を外し、次にアーティストを最初の 1 組にして `/api/search` で探し直す（`QueryCleaner`）
+- 「別の歌詞を探す」は `/api/search?q=` で探す。歌詞の取得と同じ順番待ちに入る
+
+## 端末に保存するもの
+
+- 歌詞：`noBackupFilesDir/lyrics/` に曲ごとの JSON（曲名・アーティスト・アルバム・秒に丸めた長さの SHA-256 をファイル名にする）。見つかった歌詞・選んだ歌詞・ずらした時間を残し、見つからなかった結果は 3 日で取り直す。500 曲を超えたら古いものから消す（`FileLyricsStore`）
+- バックアップには入れない（`allowBackup="false"`）
+
+## 再生の操作
+
+- 再生・一時停止・前後の曲は、表示しているセッションへメディアボタン（`KEYCODE_MEDIA_PLAY` など）で送る。Qobuz は他のアプリからの `TransportControls` と Media3 の命令を受け付けず、メディアボタンだけ受け付けるため（実機で確認）
+- シークは `TransportControls.seekTo` で送る。2 秒後に再生位置が 4 秒より大きくずれていれば、そのアプリはシークを受け付けないとみなし、知らせを出して以後は送らない（アプリが動いている間）。Qobuz はこれに当たる
 
 ## リリース
 
