@@ -62,4 +62,87 @@ class LyricsRepositoryTest {
         assertEquals(1, source.maxRunning)
         assertEquals(3, source.asked.size)
     }
+
+    private class MemoryStore : LyricsStore {
+        val saved = mutableMapOf<TrackQuery, Saved>()
+        override suspend fun read(query: TrackQuery) = saved[query]
+        override suspend fun write(query: TrackQuery, value: Saved) {
+            saved[query] = value
+        }
+    }
+
+    private val plain = Lyrics.Plain(listOf("line"))
+
+    @Test
+    fun `取れた歌詞は保存し作り直しても通信せずに出す`() = runTest {
+        val store = MemoryStore()
+        LyricsRepository(FakeSource(), store, clock = { 7 }).lyricsFor(track(1))
+        assertEquals(Saved(plain, 7), store.saved[track(1)])
+        val source = FakeSource().apply { result = LyricsResult.Failed(LyricsResult.Failed.Reason.Network) }
+        assertEquals(LyricsResult.Found(plain), LyricsRepository(source, store).lyricsFor(track(1)))
+        assertEquals(0, source.asked.size)
+    }
+
+    @Test
+    fun `見つからなかった結果は3日のあいだは取りに行かずその後は取り直す`() = runTest {
+        val store = MemoryStore()
+        store.saved[track(1)] = Saved(null, 0)
+        val day = 24 * 60 * 60 * 1000L
+        val source = FakeSource()
+        assertEquals(LyricsResult.NotFound, LyricsRepository(source, store, clock = { 3 * day - 1 }).lyricsFor(track(1)))
+        assertEquals(0, source.asked.size)
+        assertEquals(LyricsResult.Found(plain), LyricsRepository(source, store, clock = { 3 * day }).lyricsFor(track(1)))
+        assertEquals(1, source.asked.size)
+    }
+
+    @Test
+    fun `取り直してもずらした時間は残す`() = runTest {
+        val store = MemoryStore()
+        store.saved[track(1)] = Saved(null, 0, offsetMs = 500)
+        LyricsRepository(FakeSource(), store, clock = { 10 * 24 * 60 * 60 * 1000L }).lyricsFor(track(1))
+        assertEquals(500L, store.saved[track(1)]!!.offsetMs)
+    }
+
+    @Test
+    fun `選んだ歌詞はその曲の歌詞になりずらした時間は0に戻る`() = runTest {
+        val store = MemoryStore()
+        val repo = LyricsRepository(FakeSource(), store, clock = { 9 })
+        repo.lyricsFor(track(1))
+        repo.setOffset(track(1), 1000)
+        val other = Lyrics.Plain(listOf("other"))
+        repo.choose(track(1), other)
+        assertEquals(LyricsResult.Found(other), repo.lyricsFor(track(1)))
+        assertEquals(Saved(other, 9, chosen = true, offsetMs = 0), store.saved[track(1)])
+    }
+
+    @Test
+    fun `ずらした時間を保存して読み出せる`() = runTest {
+        val store = MemoryStore()
+        val repo = LyricsRepository(FakeSource(), store)
+        repo.lyricsFor(track(1))
+        assertEquals(0L, repo.offsetFor(track(1)))
+        repo.setOffset(track(1), -1500)
+        assertEquals(-1500L, repo.offsetFor(track(1)))
+        assertEquals(-1500L, LyricsRepository(FakeSource(), store).offsetFor(track(1)))
+    }
+
+    @Test
+    fun `検索は一つずつ順に送り結果をそのまま返す`() = runTest {
+        val found = listOf(Candidate(1, "Paper Moons", "The Harbor Lights", "Low Tide Letters", 214_000, plain))
+        val search = object : LyricsSearch {
+            var running = 0
+            var maxRunning = 0
+            override suspend fun search(text: String): SearchResult {
+                running++
+                maxRunning = maxOf(maxRunning, running)
+                delay(100)
+                running--
+                return SearchResult.Found(found)
+            }
+        }
+        val repo = LyricsRepository(FakeSource(), search = search)
+        val results = (1..2).map { async { repo.search("paper moons") } }.awaitAll()
+        assertEquals(listOf(SearchResult.Found(found), SearchResult.Found(found)), results)
+        assertEquals(1, search.maxRunning)
+    }
 }

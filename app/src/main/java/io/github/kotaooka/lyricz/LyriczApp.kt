@@ -1,6 +1,7 @@
 package io.github.kotaooka.lyricz
 
 import android.app.Application
+import io.github.kotaooka.lyricz.lyrics.FileLyricsStore
 import io.github.kotaooka.lyricz.lyrics.LrclibClient
 import io.github.kotaooka.lyricz.lyrics.LyricsRepository
 import io.github.kotaooka.lyricz.nowplaying.NowPlayingSource
@@ -15,6 +16,7 @@ import io.github.kotaooka.lyricz.update.ReleaseClient
 import io.github.kotaooka.lyricz.update.UpdateChecker
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 class LyriczApp : Application() {
@@ -43,7 +45,11 @@ class LyriczApp : Application() {
             http = http,
             userAgent = userAgent,
         )
-        LyricsRepository(VariantHooks.lyricsSource(client))
+        LyricsRepository(
+            source = VariantHooks.lyricsSource(client),
+            store = FileLyricsStore(File(noBackupFilesDir, "lyrics")),
+            search = VariantHooks.lyricsSearch(client),
+        )
     }
 
     override fun onCreate() {

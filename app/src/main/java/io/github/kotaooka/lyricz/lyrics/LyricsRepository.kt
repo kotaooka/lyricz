@@ -9,17 +9,55 @@ fun interface LyricsSource {
 
 class LyricsRepository(
     private val source: LyricsSource,
+    private val store: LyricsStore = NoStore,
+    private val search: LyricsSearch = LyricsSearch { SearchResult.Found(emptyList()) },
+    private val clock: () -> Long = System::currentTimeMillis,
     private val capacity: Int = 50,
 ) {
-    private val mutex = Mutex()
-    private val remembered = object : LinkedHashMap<TrackQuery, LyricsResult>(capacity, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TrackQuery, LyricsResult>) = size > capacity
+    private val network = Mutex()
+    private val local = Mutex()
+    private val remembered = object : LinkedHashMap<TrackQuery, Saved>(capacity, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TrackQuery, Saved>) = size > capacity
     }
 
-    suspend fun lyricsFor(query: TrackQuery): LyricsResult = mutex.withLock {
-        remembered[query]?.let { return@withLock it }
-        val result = source.fetch(query)
-        if (result !is LyricsResult.Failed) remembered[query] = result
-        result
+    suspend fun lyricsFor(query: TrackQuery): LyricsResult = network.withLock {
+        val saved = savedFor(query)
+        if (saved != null && (saved.lyrics != null || clock() - saved.savedAtMs < MISSING_KEPT_MS)) return@withLock resultOf(saved)
+        val fetched = source.fetch(query)
+        when (fetched) {
+            is LyricsResult.Found -> keep(query, Saved(fetched.lyrics, clock(), offsetMs = saved?.offsetMs ?: 0))
+            LyricsResult.NotFound -> keep(query, Saved(null, clock(), offsetMs = saved?.offsetMs ?: 0))
+            is LyricsResult.Failed -> Unit
+        }
+        fetched
+    }
+
+    suspend fun choose(query: TrackQuery, lyrics: Lyrics) = keep(query, Saved(lyrics, clock(), chosen = true))
+
+    suspend fun offsetFor(query: TrackQuery): Long = savedFor(query)?.offsetMs ?: 0
+
+    suspend fun setOffset(query: TrackQuery, offsetMs: Long) {
+        val saved = savedFor(query) ?: return
+        keep(query, saved.copy(offsetMs = offsetMs))
+    }
+
+    suspend fun search(text: String): SearchResult = network.withLock { search.search(text) }
+
+    private suspend fun savedFor(query: TrackQuery): Saved? {
+        local.withLock { remembered[query] }?.let { return it }
+        val read = store.read(query) ?: return null
+        local.withLock { remembered[query] = read }
+        return read
+    }
+
+    private suspend fun keep(query: TrackQuery, saved: Saved) {
+        local.withLock { remembered[query] = saved }
+        store.write(query, saved)
+    }
+
+    private fun resultOf(saved: Saved): LyricsResult = saved.lyrics?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
+
+    private companion object {
+        const val MISSING_KEPT_MS = 3 * 24 * 60 * 60 * 1000L
     }
 }

@@ -22,3 +22,38 @@ data class TrackQuery(
     val album: String?,
     val durationMs: Long?,
 )
+
+data class Saved(
+    val lyrics: Lyrics?,
+    val savedAtMs: Long,
+    val chosen: Boolean = false,
+    val offsetMs: Long = 0,
+)
+
+interface LyricsStore {
+    suspend fun read(query: TrackQuery): Saved?
+    suspend fun write(query: TrackQuery, value: Saved)
+}
+
+object NoStore : LyricsStore {
+    override suspend fun read(query: TrackQuery): Saved? = null
+    override suspend fun write(query: TrackQuery, value: Saved) = Unit
+}
+
+data class Candidate(
+    val id: Long,
+    val title: String,
+    val artist: String,
+    val album: String?,
+    val durationMs: Long?,
+    val lyrics: Lyrics,
+)
+
+sealed interface SearchResult {
+    data class Found(val candidates: List<Candidate>) : SearchResult
+    data class Failed(val reason: LyricsResult.Failed.Reason) : SearchResult
+}
+
+fun interface LyricsSearch {
+    suspend fun search(text: String): SearchResult
+}
