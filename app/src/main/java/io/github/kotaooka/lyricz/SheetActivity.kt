@@ -138,6 +138,8 @@ class SheetActivity : ComponentActivity() {
                             onRetry = vm::retry,
                             onToggleTranslation = vm::toggleTranslation,
                             onToggleSync = vm::toggleSync,
+                            onControl = vm::control,
+                            onSeek = vm::seekTo,
                             onOpenSettings = {
                                 startActivity(
                                     Intent(this@SheetActivity, MainActivity::class.java)

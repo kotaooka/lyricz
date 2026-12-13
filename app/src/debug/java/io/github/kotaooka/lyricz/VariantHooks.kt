@@ -11,6 +11,7 @@ object VariantHooks {
             DemoSong.TITLE -> LyricsResult.Found(Lyrics.Synced(DemoSong.lines))
             DemoSong.PLAIN_TITLE -> LyricsResult.Found(Lyrics.Plain(DemoSong.lines.map { it.text }))
             DemoSong.MISSING_TITLE -> LyricsResult.NotFound
+            DemoSong.MIXED_TITLE -> LyricsResult.Found(Lyrics.Synced(DemoSong.mixedLines))
             else -> real.fetch(query)
         }
     }
@@ -20,6 +21,8 @@ object DemoSong {
     const val TITLE = "Paper Moons Over Lisbon"
     const val PLAIN_TITLE = "Low Tide Letters"
     const val MISSING_TITLE = "Unwritten Harbor"
+    const val MIXED_TITLE = "Neon Rain Signal"
+    val TITLES = listOf(TITLE, PLAIN_TITLE, MIXED_TITLE, MISSING_TITLE)
     const val ARTIST = "The Harbor Lights"
     const val ALBUM = "Low Tide Letters"
     const val DURATION_MS = 214_000L
@@ -37,5 +40,16 @@ object DemoSong {
         LyricLine(84_000, "I keep a little salt for every song you used to sing"),
         LyricLine(90_000, "So if you're coming back, then come back slow"),
         LyricLine(95_000, "the tide is low, the tide is low"),
+    )
+
+    val mixedLines = listOf(
+        LyricLine(41_000, "비가 내리는 밤에 너를 불러"),
+        LyricLine(46_000, "Neon lights are calling out your name"),
+        LyricLine(51_000, "골목 끝에서 기다릴게"),
+        LyricLine(56_000, "Don't you let the signal fade away"),
+        LyricLine(61_000, "Oh oh, yeah"),
+        LyricLine(65_000, "우린 멈추지 않아"),
+        LyricLine(69_000, "Running through the rain tonight"),
+        LyricLine(73_000, "이 노래가 끝날 때까지"),
     )
 }

@@ -24,6 +24,7 @@ sealed interface FeedState {
 interface NowPlayingFeed {
     val state: StateFlow<FeedState>
     fun refresh()
+    fun send(command: PlayerCommand)
 }
 
 class NowPlayingSource(private val context: Context) : NowPlayingFeed {
@@ -35,6 +36,7 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
 
     private var controllers: List<MediaController> = emptyList()
     private var listening = false
+    private var current: MediaController? = null
 
     private val callback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
@@ -74,6 +76,7 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
         }
         controllers.forEach { it.unregisterCallback(callback) }
         controllers = emptyList()
+        current = null
     }
 
     private fun watch(list: List<MediaController>) {
@@ -85,8 +88,24 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
 
     private fun publish() {
         val usable = controllers.filter { it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != null }
-        val index = SessionPicker.pick(usable.map { SessionState(it.packageName, it.playbackState?.state == PlaybackState.STATE_PLAYING) })
-        _state.value = index?.let { toNowPlaying(usable[it]) }?.let { FeedState.Playing(it) } ?: FeedState.Idle
+        val index = SessionPicker.pick(
+            usable.map { SessionState(it.packageName, it.playbackState?.state == PlaybackState.STATE_PLAYING) },
+            shown = current?.packageName,
+        )
+        current = index?.let { usable[it] }
+        _state.value = current?.let { toNowPlaying(it) }?.let { FeedState.Playing(it) } ?: FeedState.Idle
+    }
+
+    override fun send(command: PlayerCommand) {
+        val controller = current ?: return
+        val controls = controller.transportControls
+        when (command) {
+            PlayerCommand.TogglePlay ->
+                if (controller.playbackState?.state == PlaybackState.STATE_PLAYING) controls.pause() else controls.play()
+            PlayerCommand.Next -> controls.skipToNext()
+            PlayerCommand.Previous -> controls.skipToPrevious()
+            is PlayerCommand.SeekTo -> controls.seekTo(command.positionMs)
+        }
     }
 
     private fun toNowPlaying(controller: MediaController): NowPlaying? {
@@ -108,6 +127,7 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
             speed = playback?.playbackSpeed?.takeIf { it > 0f } ?: 1f,
             isPlaying = playback?.state == PlaybackState.STATE_PLAYING,
             artwork = artworkOf(meta),
+            canSeek = playback == null || playback.actions and PlaybackState.ACTION_SEEK_TO != 0L,
         )
     }
 

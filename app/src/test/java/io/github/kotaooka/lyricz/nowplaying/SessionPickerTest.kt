@@ -34,4 +34,19 @@ class SessionPickerTest {
     fun `音楽アプリが無ければ選ばない`() {
         assertNull(SessionPicker.pick(emptyList()))
     }
+
+    @Test
+    fun `表示していたアプリを一時停止しても選び続ける`() {
+        assertEquals(0, SessionPicker.pick(listOf(otherPaused), shown = "com.example.player"))
+    }
+
+    @Test
+    fun `表示していたアプリを一時停止したらQobuzが止まっていてもそちらを選ぶ`() {
+        assertEquals(1, SessionPicker.pick(listOf(qobuzPaused, otherPaused), shown = "com.example.player"))
+    }
+
+    @Test
+    fun `表示していたアプリが止まっていても他が再生中なら再生中を選ぶ`() {
+        assertEquals(1, SessionPicker.pick(listOf(otherPaused, SessionState("com.example.radio", isPlaying = true)), shown = "com.example.player"))
+    }
 }

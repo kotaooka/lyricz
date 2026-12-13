@@ -10,6 +10,7 @@ import io.github.kotaooka.lyricz.lyrics.TrackQuery
 import io.github.kotaooka.lyricz.nowplaying.FeedState
 import io.github.kotaooka.lyricz.nowplaying.NowPlaying
 import io.github.kotaooka.lyricz.nowplaying.NowPlayingFeed
+import io.github.kotaooka.lyricz.nowplaying.PlayerCommand
 import io.github.kotaooka.lyricz.translate.LineTranslator
 import io.github.kotaooka.lyricz.translate.TranslationOutcome
 import kotlinx.coroutines.Job
@@ -78,6 +79,13 @@ class LyricsViewModel(
 
     fun retry() {
         loadedQuery?.let(::load)
+    }
+
+    fun control(command: PlayerCommand) = feed.send(command)
+
+    fun seekTo(fraction: Float) {
+        val duration = _state.value.track?.durationMs?.takeIf { it > 0 } ?: return
+        feed.send(PlayerCommand.SeekTo((duration * fraction.coerceIn(0f, 1f)).toLong()))
     }
 
     fun toggleSync() = _state.update { it.copy(syncEnabled = !it.syncEnabled) }

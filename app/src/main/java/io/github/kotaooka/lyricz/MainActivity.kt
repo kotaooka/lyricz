@@ -69,6 +69,8 @@ class MainActivity : ComponentActivity() {
                         onRetry = vm::retry,
                         onToggleTranslation = vm::toggleTranslation,
                         onToggleSync = vm::toggleSync,
+                        onControl = vm::control,
+                        onSeek = vm::seekTo,
                         onOpenSettings = { showSettings = true },
                     )
                 }
