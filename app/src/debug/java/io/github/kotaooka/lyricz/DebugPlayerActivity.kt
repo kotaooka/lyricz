@@ -25,7 +25,16 @@ class DebugPlayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        session = MediaSession(this, "lyricz-debug").apply { isActive = true }
+        session = MediaSession(this, "lyricz-debug").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() { if (!playing) togglePlay() }
+                override fun onPause() { if (playing) togglePlay() }
+                override fun onSeekTo(pos: Long) = seekTo(pos)
+                override fun onSkipToNext() = switchBy(1)
+                override fun onSkipToPrevious() = switchBy(-1)
+            })
+            isActive = true
+        }
         label = TextView(this).apply { textSize = 16f }
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -35,6 +44,7 @@ class DebugPlayerActivity : Activity() {
             addButton("時刻つきの架空の曲") { switchTo(DemoSong.TITLE) }
             addButton("時刻なしの架空の曲") { switchTo(DemoSong.PLAIN_TITLE) }
             addButton("見つからない架空の曲") { switchTo(DemoSong.MISSING_TITLE) }
+            addButton("韓国語と英語の架空の曲") { switchTo(DemoSong.MIXED_TITLE) }
             addButton("再生／一時停止") { togglePlay() }
             addButton("10 秒進める") { seekBy(10_000) }
             addButton("最初へ") { seekTo(0) }
@@ -56,6 +66,11 @@ class DebugPlayerActivity : Activity() {
     private fun switchTo(newTitle: String) {
         title = newTitle
         seekTo(58_000)
+    }
+
+    private fun switchBy(step: Int) {
+        val titles = DemoSong.TITLES
+        switchTo(titles[(titles.indexOf(title) + step + titles.size) % titles.size])
     }
 
     private fun togglePlay() {
@@ -85,7 +100,7 @@ class DebugPlayerActivity : Activity() {
         )
         session.setPlaybackState(
             PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO)
+                .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                 .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, basePosition, if (playing) 1f else 0f, baseAt)
                 .build(),
         )

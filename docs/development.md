@@ -58,7 +58,19 @@ adb -e install -r app\build\outputs\apk\debug\app-debug.apk
 adb -e shell cmd notification allow_listener io.github.kotaooka.lyricz/io.github.kotaooka.lyricz.nowplaying.MediaListener
 ```
 
-debug 版を入れると、ランチャーに「Lyricz テスト再生」が出る。開くと架空の曲が MediaSession で流れ、時刻つき・時刻なし・見つからない曲を切り替えたり、再生・一時停止・10 秒送りを試せる。
+debug 版を入れると、ランチャーに「Lyricz テスト再生」が出る。開くと架空の曲が MediaSession で流れ、時刻つき・時刻なし・韓国語と英語が混ざった・見つからない曲を切り替えたり、再生・一時停止・10 秒送りを試せる。歌詞の画面の再生・一時停止・前後の曲・シークの命令も受け付ける（前後の曲は架空の曲を順に切り替える）。
+
+画面の言葉と訳の先は、アプリの言語で切り替わる（API 33 以上）。
+
+```powershell
+adb -e shell cmd locale set-app-locales io.github.kotaooka.lyricz --locales en-US
+```
+
+```powershell
+adb -e shell cmd locale set-app-locales io.github.kotaooka.lyricz --locales ja-JP
+```
+
+文言は `res/values/strings.xml`（英語・既定）と `res/values-ja/strings.xml`（日本語）に置き、項目がそろっていることを `StringsTest` で確かめる。
 
 タイルは次のコマンドで並べて押せる。
 

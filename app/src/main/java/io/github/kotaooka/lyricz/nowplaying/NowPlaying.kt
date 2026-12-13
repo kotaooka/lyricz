@@ -14,6 +14,7 @@ data class NowPlaying(
     val speed: Float,
     val isPlaying: Boolean,
     val artwork: Bitmap? = null,
+    val canSeek: Boolean = true,
 ) {
     val query: TrackQuery get() = TrackQuery(title, artist, album, durationMs)
 
@@ -29,9 +30,17 @@ data class SessionState(val packageName: String, val isPlaying: Boolean)
 object SessionPicker {
     const val QOBUZ = "com.qobuz.music"
 
-    fun pick(sessions: List<SessionState>): Int? {
+    fun pick(sessions: List<SessionState>, shown: String? = null): Int? {
         sessions.indexOfFirst { it.packageName == QOBUZ && it.isPlaying }.takeIf { it >= 0 }?.let { return it }
         sessions.indexOfFirst { it.isPlaying }.takeIf { it >= 0 }?.let { return it }
+        sessions.indexOfFirst { it.packageName == shown }.takeIf { it >= 0 }?.let { return it }
         return sessions.indexOfFirst { it.packageName == QOBUZ }.takeIf { it >= 0 }
     }
+}
+
+sealed interface PlayerCommand {
+    data object TogglePlay : PlayerCommand
+    data object Next : PlayerCommand
+    data object Previous : PlayerCommand
+    data class SeekTo(val positionMs: Long) : PlayerCommand
 }

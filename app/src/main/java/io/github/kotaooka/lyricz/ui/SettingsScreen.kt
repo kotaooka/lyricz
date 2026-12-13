@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import io.github.kotaooka.lyricz.LyriczApp
 import io.github.kotaooka.lyricz.R
 import io.github.kotaooka.lyricz.settings.Settings
+import io.github.kotaooka.lyricz.update.UpdateState
 
 @Composable
 fun SettingsScreen(
@@ -43,6 +44,9 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onKeepScreenOn: (Boolean) -> Unit,
     onTranslateByDefault: (Boolean) -> Unit,
+    update: UpdateState,
+    onAutoUpdateCheck: (Boolean) -> Unit,
+    onCheckUpdate: () -> Unit,
     onDeleteModels: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -67,6 +71,19 @@ fun SettingsScreen(
             }
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             InfoRow(stringResource(R.string.version), "v$versionName")
+            InfoRow(
+                stringResource(R.string.check_update),
+                when (update) {
+                    UpdateState.Idle -> stringResource(R.string.check_update_body)
+                    UpdateState.Checking -> stringResource(R.string.update_checking)
+                    UpdateState.UpToDate -> stringResource(R.string.update_latest)
+                    is UpdateState.Available -> stringResource(R.string.update_available_open, update.release.version)
+                    UpdateState.Failed -> stringResource(R.string.update_failed)
+                },
+            ) {
+                if (update is UpdateState.Available) openUrl(context, update.release.url) else if (update != UpdateState.Checking) onCheckUpdate()
+            }
+            SwitchRow(stringResource(R.string.auto_update_check), stringResource(R.string.auto_update_check_body), settings.autoUpdateCheck, onAutoUpdateCheck)
             InfoRow(stringResource(R.string.source_code), LyriczApp.REPOSITORY_URL) { openUrl(context, LyriczApp.REPOSITORY_URL) }
             InfoRow(stringResource(R.string.about_title), stringResource(R.string.about_body))
             InfoRow(stringResource(R.string.licenses_title), stringResource(R.string.licenses_body)) {

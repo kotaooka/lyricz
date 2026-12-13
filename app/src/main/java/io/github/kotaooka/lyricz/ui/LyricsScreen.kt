@@ -1,5 +1,26 @@
 package io.github.kotaooka.lyricz.ui
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import io.github.kotaooka.lyricz.nowplaying.PlayerCommand
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -81,6 +102,9 @@ fun LyricsScreen(
     onToggleTranslation: () -> Unit,
     onToggleSync: () -> Unit,
     onOpenSettings: () -> Unit,
+    onControl: (PlayerCommand) -> Unit = {},
+    onSeek: (Float) -> Unit = {},
+    banner: (@Composable () -> Unit)? = null,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -89,6 +113,7 @@ fun LyricsScreen(
         Backdrop(track?.artwork)
         Column(Modifier.fillMaxSize()) {
             TrackBar(track, onOpenSettings, compact)
+            banner?.invoke()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.screen) {
                     Screen.Idle -> Message(stringResource(R.string.idle_title), stringResource(R.string.idle_body))
@@ -97,7 +122,7 @@ fun LyricsScreen(
                 }
             }
             if (state.screen == Screen.Track && track != null) {
-                ControlBar(state, track, onToggleTranslation, onToggleSync, compact)
+                ControlBar(state, track, onToggleTranslation, onToggleSync, onControl, onSeek, compact)
             }
         }
     }
@@ -271,6 +296,8 @@ private fun ControlBar(
     track: NowPlaying,
     onToggleTranslation: () -> Unit,
     onToggleSync: () -> Unit,
+    onControl: (PlayerCommand) -> Unit,
+    onSeek: (Float) -> Unit,
     compact: Boolean,
 ) {
     val glass = LocalGlass.current
@@ -294,17 +321,36 @@ private fun ControlBar(
                     delay(500)
                 }
             }
-            LinearProgressIndicator(
-                progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = glass.line,
-                gapSize = 0.dp,
-                drawStopIndicator = {},
+            var dragging by remember(track.query) { mutableStateOf<Float?>(null) }
+            val fraction = dragging ?: (position.toFloat() / duration).coerceIn(0f, 1f)
+            SeekBar(
+                fraction = fraction,
+                enabled = track.canSeek,
+                onDrag = { dragging = it },
+                onDone = {
+                    dragging?.let(onSeek)
+                    dragging = null
+                },
             )
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatTime(position), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatTime(duration), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    formatTime(dragging?.let { (it * duration).toLong() } ?: position),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Transport(track.isPlaying, onControl)
+                Text(
+                    formatTime(duration),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.End,
+                )
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                Transport(track.isPlaying, onControl)
             }
         }
         translationNote(state.translation)?.let {
@@ -338,6 +384,95 @@ private fun ControlBar(
 }
 
 @Composable
+private fun SeekBar(fraction: Float, enabled: Boolean, onDrag: (Float) -> Unit, onDone: () -> Unit) {
+    val glass = LocalGlass.current
+    val drag by rememberUpdatedState(onDrag)
+    val done by rememberUpdatedState(onDone)
+    var width by remember { mutableIntStateOf(1) }
+    val label = stringResource(R.string.seek)
+    val input = if (enabled) {
+        Modifier
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    drag((offset.x / width).coerceIn(0f, 1f))
+                    done()
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset -> drag((offset.x / width).coerceIn(0f, 1f)) },
+                    onDragEnd = { done() },
+                    onDragCancel = { done() },
+                ) { change, _ ->
+                    change.consume()
+                    drag((change.position.x / width).coerceIn(0f, 1f))
+                }
+            }
+            .semantics {
+                setProgress { value ->
+                    drag(value.coerceIn(0f, 1f))
+                    done()
+                    true
+                }
+            }
+    } else {
+        Modifier
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+            .onSizeChanged { width = it.width.coerceAtLeast(1) }
+            .semantics {
+                contentDescription = label
+                progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+            }
+            .then(input)
+            .testTag("seek"),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(glass.line)) {
+            Box(Modifier.fillMaxWidth(fraction).height(4.dp).background(MaterialTheme.colorScheme.primary))
+        }
+        if (enabled) {
+            Box(
+                Modifier
+                    .offset { IntOffset((fraction * width).roundToInt() - 7.dp.roundToPx(), 0) }
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Transport(playing: Boolean, onControl: (PlayerCommand) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onControl(PlayerCommand.Previous) }, modifier = Modifier.size(48.dp).testTag("previous")) {
+            Icon(painterResource(R.drawable.ic_skip_previous), stringResource(R.string.previous_track), tint = MaterialTheme.colorScheme.onBackground)
+        }
+        FilledIconButton(
+            onClick = { onControl(PlayerCommand.TogglePlay) },
+            modifier = Modifier.size(52.dp).testTag("play_pause"),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+        ) {
+            Icon(
+                painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                stringResource(if (playing) R.string.pause else R.string.play),
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        IconButton(onClick = { onControl(PlayerCommand.Next) }, modifier = Modifier.size(48.dp).testTag("next")) {
+            Icon(painterResource(R.drawable.ic_skip_next), stringResource(R.string.next_track), tint = MaterialTheme.colorScheme.onBackground)
+        }
+    }
+}
+
+@Composable
 private fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit, tag: String) {
     FilterChip(
         selected = selected,
@@ -358,7 +493,7 @@ private fun ToggleChip(label: String, selected: Boolean, onClick: () -> Unit, ta
 private fun translationNote(translation: Translation): String? = when (translation) {
     Translation.Working -> stringResource(R.string.translation_working)
     Translation.Downloading -> stringResource(R.string.translation_downloading)
-    Translation.AlreadyJapanese -> stringResource(R.string.translation_japanese)
+    Translation.AlreadyInTarget -> stringResource(R.string.translation_already)
     Translation.Unsupported -> stringResource(R.string.translation_unsupported)
     Translation.Failed -> stringResource(R.string.translation_failed)
     else -> null

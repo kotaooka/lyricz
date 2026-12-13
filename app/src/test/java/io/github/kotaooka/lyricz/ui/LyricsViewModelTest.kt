@@ -9,6 +9,7 @@ import io.github.kotaooka.lyricz.lyrics.TrackQuery
 import io.github.kotaooka.lyricz.nowplaying.FeedState
 import io.github.kotaooka.lyricz.nowplaying.NowPlaying
 import io.github.kotaooka.lyricz.nowplaying.NowPlayingFeed
+import io.github.kotaooka.lyricz.nowplaying.PlayerCommand
 import io.github.kotaooka.lyricz.translate.LineTranslator
 import io.github.kotaooka.lyricz.translate.TranslationOutcome
 import kotlinx.coroutines.CompletableDeferred
@@ -33,8 +34,13 @@ class LyricsViewModelTest {
     private class FakeFeed : NowPlayingFeed {
         override val state = MutableStateFlow<FeedState>(FeedState.Idle)
         var refreshed = 0
+        val sent = mutableListOf<PlayerCommand>()
         override fun refresh() {
             refreshed++
+        }
+
+        override fun send(command: PlayerCommand) {
+            sent += command
         }
     }
 
@@ -49,7 +55,9 @@ class LyricsViewModelTest {
 
     private class FakeTranslator : LineTranslator {
         var gate: CompletableDeferred<Unit>? = null
-        override suspend fun translate(lines: List<String>, onDownloading: () -> Unit): TranslationOutcome {
+        val targets = mutableListOf<String>()
+        override suspend fun translate(lines: List<String>, target: String, onDownloading: () -> Unit): TranslationOutcome {
+            targets += target
             gate?.let {
                 onDownloading()
                 it.await()
@@ -73,7 +81,9 @@ class LyricsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = LyricsViewModel(feed, LyricsRepository(source), translator, defaultTranslation)
+    private var target = "ja"
+
+    private fun viewModel() = LyricsViewModel(feed, LyricsRepository(source), translator, defaultTranslation) { target }
 
     private fun song(title: String = "Paper Moons Over Lisbon", position: Long = 60_000) = NowPlaying(
         packageName = "com.qobuz.music",
@@ -200,5 +210,64 @@ class LyricsViewModelTest {
 
     private companion object {
         val synced = Lyrics.Synced(listOf(LyricLine(41_000, "I folded every letter"), LyricLine(61_000, "Paper moons over Lisbon")))
+    }
+
+    @Test
+    fun `再生のボタンで再生中のアプリに命令を送る`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.control(PlayerCommand.TogglePlay)
+        vm.control(PlayerCommand.Next)
+        vm.control(PlayerCommand.Previous)
+        assertEquals(listOf(PlayerCommand.TogglePlay, PlayerCommand.Next, PlayerCommand.Previous), feed.sent)
+    }
+
+    @Test
+    fun `シークバーの位置を曲の長さに掛けた時刻へ移る`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.seekTo(0.5f)
+        assertEquals(listOf(PlayerCommand.SeekTo(107_000)), feed.sent)
+    }
+
+    @Test
+    fun `長さの分からない曲ではシークしない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song().copy(durationMs = null))
+        vm.seekTo(0.5f)
+        assertEquals(emptyList<PlayerCommand>(), feed.sent)
+    }
+
+    @Test
+    fun `端末の言語で決めた先の言語に訳す`() = runTest(dispatcher) {
+        target = "en"
+        val vm = viewModel()
+        play(song())
+        vm.toggleTranslation()
+        advanceUntilIdle()
+        assertEquals(listOf("en"), translator.targets)
+    }
+
+    @Test
+    fun `言語を切り替えると新しい言語で訳し直す`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.toggleTranslation()
+        advanceUntilIdle()
+        target = "en"
+        vm.checkTranslationTarget()
+        advanceUntilIdle()
+        assertEquals(listOf("ja", "en"), translator.targets)
+    }
+
+    @Test
+    fun `言語が変わらなければ訳し直さない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.toggleTranslation()
+        advanceUntilIdle()
+        vm.checkTranslationTarget()
+        advanceUntilIdle()
+        assertEquals(listOf("ja"), translator.targets)
     }
 }

@@ -1,5 +1,8 @@
 package io.github.kotaooka.lyricz
 
+import io.github.kotaooka.lyricz.update.UpdateState
+import io.github.kotaooka.lyricz.ui.UpdateBanner
+import io.github.kotaooka.lyricz.translate.TranslationTarget
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -47,6 +50,13 @@ class MainActivity : ComponentActivity() {
                         settingsRequested.value = false
                     }
                 }
+                LaunchedEffect(Unit) { vm.checkTranslationTarget() }
+                val update by app.updates.state.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) {
+                    val saved = app.settings.load()
+                    app.updates.autoCheck(saved.autoUpdateCheck, saved.lastUpdateCheck, app.settings::setLastUpdateCheck)
+                }
+                val banner = (update as? UpdateState.Available)?.release?.takeIf { it.version != settings.dismissedUpdate }
                 KeepScreenOn(settings.keepScreenOn && state.screen == Screen.Track && !showSettings)
                 when {
                     showSettings -> {
@@ -57,8 +67,11 @@ class MainActivity : ComponentActivity() {
                             onBack = { showSettings = false },
                             onKeepScreenOn = { app.appScope.launch { app.settings.setKeepScreenOn(it) } },
                             onTranslateByDefault = { app.appScope.launch { app.settings.setTranslateByDefault(it) } },
+                            update = update,
+                            onAutoUpdateCheck = { app.appScope.launch { app.settings.setAutoUpdateCheck(it) } },
+                            onCheckUpdate = { app.appScope.launch { app.updates.check(app.settings::setLastUpdateCheck) } },
                             onDeleteModels = {
-                                app.appScope.launch { app.translator.deleteModels() }
+                                app.appScope.launch { app.translationEngine.deleteModels() }
                                 Toast.makeText(this, R.string.models_deleted, Toast.LENGTH_SHORT).show()
                             },
                         )
@@ -69,7 +82,17 @@ class MainActivity : ComponentActivity() {
                         onRetry = vm::retry,
                         onToggleTranslation = vm::toggleTranslation,
                         onToggleSync = vm::toggleSync,
+                        onControl = vm::control,
+                        onSeek = vm::seekTo,
                         onOpenSettings = { showSettings = true },
+                        banner = banner?.let { release ->
+                            {
+                                UpdateBanner(
+                                    release = release,
+                                    onDismiss = { app.appScope.launch { app.settings.setDismissedUpdate(release.version) } },
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -90,7 +113,9 @@ class MainActivity : ComponentActivity() {
 const val EXTRA_OPEN_SETTINGS = "io.github.kotaooka.lyricz.OPEN_SETTINGS"
 
 fun lyricsViewModelFactory(app: LyriczApp) = viewModelFactory {
-    initializer { LyricsViewModel(app.feed, app.repository, app.translator, app.settings.translateByDefault) }
+    initializer { LyricsViewModel(app.feed, app.repository, app.translator, app.settings.translateByDefault) {
+        TranslationTarget.of(java.util.Locale.getDefault())
+    } }
 }
 
 @Composable

@@ -5,10 +5,14 @@ import io.github.kotaooka.lyricz.lyrics.LrclibClient
 import io.github.kotaooka.lyricz.lyrics.LyricsRepository
 import io.github.kotaooka.lyricz.nowplaying.NowPlayingSource
 import io.github.kotaooka.lyricz.settings.SettingsStore
-import io.github.kotaooka.lyricz.translate.MlKitTranslator
+import io.github.kotaooka.lyricz.translate.LyricsTranslator
+import io.github.kotaooka.lyricz.translate.MlKitDetector
+import io.github.kotaooka.lyricz.translate.MlKitEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import io.github.kotaooka.lyricz.update.ReleaseClient
+import io.github.kotaooka.lyricz.update.UpdateChecker
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -17,17 +21,27 @@ class LyriczApp : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val feed by lazy { NowPlayingSource(this) }
-    val translator by lazy { MlKitTranslator() }
+    val translationEngine by lazy { MlKitEngine() }
+    val translator by lazy { LyricsTranslator(MlKitDetector(), translationEngine) }
     val settings by lazy { SettingsStore(this, appScope) }
-    val repository by lazy {
-        val http = OkHttpClient.Builder()
+    private val http by lazy {
+        OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .build()
+    }
+    private val userAgent = "Lyricz/${BuildConfig.VERSION_NAME} ($REPOSITORY_URL)"
+    val updates by lazy {
+        UpdateChecker(
+            ReleaseClient("https://api.github.com/repos/kotaooka/lyricz/releases/latest".toHttpUrl(), http, userAgent),
+            BuildConfig.VERSION_NAME,
+        )
+    }
+    val repository by lazy {
         val client = LrclibClient(
             baseUrl = "https://lrclib.net/".toHttpUrl(),
             http = http,
-            userAgent = "Lyricz/${BuildConfig.VERSION_NAME} ($REPOSITORY_URL)",
+            userAgent = userAgent,
         )
         LyricsRepository(VariantHooks.lyricsSource(client))
     }
