@@ -96,4 +96,13 @@
     <string name="backup_failed">Couldn\'t read or write the file</string>
     <string name="romanize">Show Korean romanization</string>
     <string name="romanize_body">Shows the romanized reading under lines in Hangul (Revised Romanization of Korean)</string>
+    <string name="floating_show">Show in floating window</string>
+    <string name="floating_hide">Close floating window</string>
+    <string name="floating_channel">Floating window</string>
+    <string name="floating_notification">Showing lyrics in a floating window</string>
+    <string name="floating_close">Close</string>
+    <string name="floating_permission">Allow "Display over other apps"</string>
+    <string name="floating_idle">Waiting for a song to play</string>
+    <string name="floating_no_timing">These lyrics have no timing. Tap to read them in the app</string>
+    <string name="floating_failed">Couldn\'t get the lyrics</string>
 </resources>

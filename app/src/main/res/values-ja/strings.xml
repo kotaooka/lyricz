@@ -95,4 +95,13 @@
     <string name="backup_failed">ファイルを読み書きできませんでした</string>
     <string name="romanize">韓国語の読み方を付ける</string>
     <string name="romanize_body">ハングルの行の下に、ローマ字の読みを出します（国立国語院の表記に沿います）</string>
+    <string name="floating_show">小窓で表示</string>
+    <string name="floating_hide">小窓を閉じる</string>
+    <string name="floating_channel">小窓</string>
+    <string name="floating_notification">歌詞を小窓で表示しています</string>
+    <string name="floating_close">閉じる</string>
+    <string name="floating_permission">「他のアプリの上に重ねて表示」を許可してください</string>
+    <string name="floating_idle">曲の再生を待っています</string>
+    <string name="floating_no_timing">この歌詞には時刻が付いていません。タップしてアプリで読めます</string>
+    <string name="floating_failed">歌詞を取得できませんでした</string>
 </resources>

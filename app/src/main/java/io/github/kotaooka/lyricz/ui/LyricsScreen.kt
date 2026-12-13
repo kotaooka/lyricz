@@ -259,7 +259,7 @@ private fun Body(state: LyricsUiState, onRetry: () -> Unit, onSeekLine: (Int) ->
 }
 
 @Composable
-private fun rememberCurrentIndex(track: NowPlaying, locate: (Long) -> Int): Int {
+internal fun rememberCurrentIndex(track: NowPlaying, locate: (Long) -> Int): Int {
     var position by remember(track) { mutableLongStateOf(track.positionAt(SystemClock.elapsedRealtime())) }
     LaunchedEffect(track) {
         while (true) {
