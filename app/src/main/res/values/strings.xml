@@ -53,4 +53,27 @@
     <string name="update_available">v%1$s is available</string>
     <string name="update_open">Download</string>
     <string name="update_dismiss">Hide</string>
+    <string name="more">More</string>
+    <string name="find_other">Find other lyrics</string>
+    <string name="timing">Adjust timing</string>
+    <string name="timing_title">Lyrics timing</string>
+    <string name="timing_earlier">Lyrics 0.5 s earlier</string>
+    <string name="timing_later">Lyrics 0.5 s later</string>
+    <string name="timing_value">%1$s s</string>
+    <string name="timing_reset">Reset</string>
+    <string name="timing_close">Close</string>
+    <string name="not_found_body2">Search LRCLIB with a different title or artist, or search in your browser.</string>
+    <string name="search_title">Find other lyrics</string>
+    <string name="search_hint">Title and artist</string>
+    <string name="search_button">Search</string>
+    <string name="search_idle">Enter a title or artist and tap Search.</string>
+    <string name="search_empty">Nothing found. Try fewer words or a different spelling.</string>
+    <string name="search_failed">Couldn\'t connect. Tap Search to try again.</string>
+    <string name="search_synced">Timed</string>
+    <string name="search_plain">Not timed</string>
+    <string name="search_instrumental">No lyrics</string>
+    <string name="search_length_match">Same length</string>
+    <string name="line_seek">Jump to this line</string>
+    <string name="timing_earlier_short">Earlier</string>
+    <string name="timing_later_short">Later</string>
 </resources>

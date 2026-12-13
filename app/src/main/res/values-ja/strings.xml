@@ -52,4 +52,27 @@
     <string name="update_available">v%1$s が出ています</string>
     <string name="update_open">ダウンロード</string>
     <string name="update_dismiss">閉じる</string>
+    <string name="more">その他</string>
+    <string name="find_other">別の歌詞を探す</string>
+    <string name="timing">タイミングを合わせる</string>
+    <string name="timing_title">歌詞のタイミング</string>
+    <string name="timing_earlier">歌詞を 0.5 秒早く</string>
+    <string name="timing_later">歌詞を 0.5 秒遅く</string>
+    <string name="timing_value">%1$s 秒</string>
+    <string name="timing_reset">戻す</string>
+    <string name="timing_close">閉じる</string>
+    <string name="not_found_body2">曲名やアーティストを変えて LRCLIB を探すか、ブラウザで探せます。</string>
+    <string name="search_title">別の歌詞を探す</string>
+    <string name="search_hint">曲名とアーティスト</string>
+    <string name="search_button">探す</string>
+    <string name="search_idle">曲名やアーティストを入れて「探す」を押してください。</string>
+    <string name="search_empty">見つかりませんでした。言葉を短くするか、書き方を変えてみてください。</string>
+    <string name="search_failed">通信できませんでした。もう一度「探す」を押してください。</string>
+    <string name="search_synced">時刻つき</string>
+    <string name="search_plain">時刻なし</string>
+    <string name="search_instrumental">歌詞なし</string>
+    <string name="search_length_match">長さが一致</string>
+    <string name="line_seek">この行へ移る</string>
+    <string name="timing_earlier_short">早く</string>
+    <string name="timing_later_short">遅く</string>
 </resources>

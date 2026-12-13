@@ -84,6 +84,13 @@ class MainActivity : ComponentActivity() {
                         onToggleSync = vm::toggleSync,
                         onControl = vm::control,
                         onSeek = vm::seekTo,
+                        onSeekLine = vm::seekToLine,
+                        onShiftOffset = vm::shiftOffset,
+                        onResetOffset = vm::resetOffset,
+                        onOpenSearch = vm::openSearch,
+                        onSearch = vm::search,
+                        onChoose = vm::choose,
+                        onCloseSearch = vm::closeSearch,
                         onOpenSettings = { showSettings = true },
                         banner = banner?.let { release ->
                             {
