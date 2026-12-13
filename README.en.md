@@ -27,6 +27,7 @@ The screenshots in this repository use a made-up song (Paper Moons Over Lisbon /
 - Play/pause, previous/next song and seeking from the bottom bar
 - The "Lyrics" Quick Settings tile opens a lyrics sheet over the current app. Pull it up a little anywhere to go full screen, or pull it down to close
 - "Search in browser" opens a web search for the song when no lyrics are found
+- Update check: once a day when you open the app (can be turned off in Settings) and from "Check for updates", with a notice when a new version is out
 - The interface is in English and Japanese. If your device (or the app's own language setting) is Japanese, the app shows Japanese and translates into Japanese; otherwise it shows English and translates into English
 
 ## Install
@@ -60,6 +61,7 @@ adb install -r lyricz-v1.1.0.apk
 | Title, artist, album and length | LRCLIB (lrclib.net) | To find lyrics. The same song is not asked again until the app closes |
 | Translation model requests | Google (ML Kit) | To download a language model the first time. ML Kit may send usage statistics under Google's terms. Lyrics are not sent |
 | Search words (title, artist) | Your browser (Google Search) | Only when you tap "Search in browser" |
+| App name and version (User-Agent) | GitHub (api.github.com) | To check for a new version: once a day when you open the app, and when you tap "Check for updates". Automatic checks can be turned off |
 
 No analytics or crash reports are sent. Only settings are saved.
 
