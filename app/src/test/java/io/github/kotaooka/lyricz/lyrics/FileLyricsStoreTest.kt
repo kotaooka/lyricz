@@ -1,5 +1,8 @@
 package io.github.kotaooka.lyricz.lyrics
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -66,5 +69,29 @@ class FileLyricsStoreTest {
         store.write(track(1), Saved(synced, 1))
         dir.listFiles()!!.single().writeText("{broken")
         assertNull(store.read(track(1)))
+    }
+
+    @Test
+    fun `同じ曲を同時に何度書いても読める形で残り一時ファイルも残らない`() = runTest {
+        val dir = folder.newFolder()
+        val store = FileLyricsStore(dir)
+        (1..30).map { n -> async(Dispatchers.Default) { store.write(track(1), Saved(synced, n.toLong(), offsetMs = n * 100L)) } }.awaitAll()
+        val read = store.read(track(1))
+        assertEquals(synced, read?.lyrics)
+        assertEquals(read!!.savedAtMs * 100, read.offsetMs)
+        assertEquals(listOf("json"), dir.listFiles()!!.map { it.extension }.distinct())
+    }
+
+    @Test
+    fun `読んだ曲は新しいものとして扱い上限を超えても残す`() = runTest {
+        val dir = folder.newFolder()
+        var now = 0L
+        val store = FileLyricsStore(dir, maxEntries = 2, clock = { now })
+        now = 1000; store.write(track(1), Saved(synced, 1))
+        now = 2000; store.write(track(2), Saved(synced, 2))
+        now = 3000; store.read(track(1))
+        now = 4000; store.write(track(3), Saved(synced, 3))
+        assertEquals(Saved(synced, 1), store.read(track(1)))
+        assertNull(store.read(track(2)))
     }
 }

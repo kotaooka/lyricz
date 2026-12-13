@@ -1,20 +1,21 @@
 package io.github.kotaooka.lyricz.lyrics
 
 object QueryCleaner {
-    private val brackets = Regex("""\s*[(\[][^)\]]*[)\]]""")
+    private val trailingBrackets = Regex("""\s*[(\[（【][^()\[\]（）【】]*[)\]）】]\s*$""")
     private val dashNote = Regex(
-        """\s+-\s+[^-]*\b(remaster(ed)?|radio edit|live|mono|stereo|version|edit|demo|acoustic|instrumental|single|mix|bonus)\b[^-]*$""",
+        """\s+[-–—]\s+.*\b(remaster(ed)?|re-master(ed)?|radio edit|live|mono|stereo|version|edit|demo|acoustic|instrumental|single|mix|bonus)\b[^-–—]*$""",
         RegexOption.IGNORE_CASE,
     )
     private val featuring = Regex("""\s+(feat\.?|ft\.?|featuring)\s+.*$""", RegexOption.IGNORE_CASE)
-    private val artistSplit = Regex("""\s*[,&;/]\s*|\s+(feat\.?|ft\.?|featuring)\s+""", RegexOption.IGNORE_CASE)
+    private val artistSplit = Regex("""\s*[,;]\s+|\s+&\s+|\s+(feat\.?|ft\.?|featuring)\s+""", RegexOption.IGNORE_CASE)
 
     fun title(title: String): String {
-        val cleaned = title
-            .replace(brackets, "")
-            .replace(dashNote, "")
-            .replace(featuring, "")
-            .trim()
+        var cleaned = title.trim()
+        while (true) {
+            val next = cleaned.replace(featuring, "").replace(trailingBrackets, "").replace(dashNote, "").trim()
+            if (next == cleaned || next.isBlank()) break
+            cleaned = next
+        }
         return cleaned.ifBlank { title }
     }
 
@@ -23,9 +24,8 @@ object QueryCleaner {
 
     fun variants(query: TrackQuery): List<TrackQuery> {
         val title = title(query.title)
-        val artist = artist(query.artist)
-        return listOf(query.copy(title = title), query.copy(title = title, artist = artist))
-            .distinct()
-            .filter { it != query }
+        val candidates = mutableListOf(query.copy(title = title))
+        if (query.durationMs != null) candidates += query.copy(title = title, artist = artist(query.artist))
+        return candidates.distinct().filter { it != query }
     }
 }

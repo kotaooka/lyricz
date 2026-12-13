@@ -131,7 +131,7 @@ fun LyricsScreen(
                     Screen.Track -> Body(state, onRetry, onSeekLine, onOpenSearch)
                 }
                 if (state.notice == Notice.SeekUnsupported) {
-                    LaunchedEffect(state.notice) {
+                    LaunchedEffect(state.noticeId) {
                         delay(6_000)
                         onClearNotice()
                     }

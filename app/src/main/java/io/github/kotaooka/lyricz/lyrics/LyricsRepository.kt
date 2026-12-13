@@ -16,6 +16,7 @@ class LyricsRepository(
 ) {
     private val network = Mutex()
     private val local = Mutex()
+    private val writes = Mutex()
     private val remembered = object : LinkedHashMap<TrackQuery, Saved>(capacity, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TrackQuery, Saved>) = size > capacity
     }
@@ -36,9 +37,9 @@ class LyricsRepository(
 
     suspend fun offsetFor(query: TrackQuery): Long = savedFor(query)?.offsetMs ?: 0
 
-    suspend fun setOffset(query: TrackQuery, offsetMs: Long) {
-        val saved = savedFor(query) ?: return
-        keep(query, saved.copy(offsetMs = offsetMs))
+    suspend fun setOffset(query: TrackQuery, offsetMs: Long) = writes.withLock {
+        val saved = savedFor(query) ?: return@withLock
+        keepLocked(query, saved.copy(offsetMs = offsetMs))
     }
 
     suspend fun search(text: String): SearchResult = network.withLock { search.search(text) }
@@ -50,7 +51,9 @@ class LyricsRepository(
         return read
     }
 
-    private suspend fun keep(query: TrackQuery, saved: Saved) {
+    private suspend fun keep(query: TrackQuery, saved: Saved) = writes.withLock { keepLocked(query, saved) }
+
+    private suspend fun keepLocked(query: TrackQuery, saved: Saved) {
         local.withLock { remembered[query] = saved }
         store.write(query, saved)
     }

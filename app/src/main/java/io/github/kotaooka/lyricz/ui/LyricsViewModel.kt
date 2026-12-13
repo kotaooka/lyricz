@@ -71,6 +71,7 @@ data class LyricsUiState(
     val search: SearchUi? = null,
     val seekUnsupported: Boolean = false,
     val notice: Notice? = null,
+    val noticeId: Int = 0,
 )
 
 class LyricsViewModel(
@@ -92,6 +93,8 @@ class LyricsViewModel(
     private var searchJob: Job? = null
     private var seekCheckJob: Job? = null
     private val seekBlocked = mutableSetOf<String>()
+    private val seekMisses = mutableMapOf<String, Int>()
+    private var searchQuery: TrackQuery? = null
 
     init {
         viewModelScope.launch { feed.state.collect(::onFeed) }
@@ -108,7 +111,10 @@ class LyricsViewModel(
         loadedQuery?.let(::load)
     }
 
-    fun control(command: PlayerCommand) = feed.send(command)
+    fun control(command: PlayerCommand) {
+        seekCheckJob?.cancel()
+        feed.send(command)
+    }
 
     fun seekTo(fraction: Float) {
         val duration = _state.value.track?.durationMs?.takeIf { it > 0 } ?: return
@@ -126,21 +132,32 @@ class LyricsViewModel(
 
     fun clearNotice() = _state.update { it.copy(notice = null) }
 
+    private fun showNotice(notice: Notice) = _state.update { it.copy(notice = notice, noticeId = it.noticeId + 1) }
+
     private fun sendSeek(targetMs: Long): Boolean {
         val track = _state.value.track ?: return false
         if (track.packageName in seekBlocked) {
-            _state.update { it.copy(notice = Notice.SeekUnsupported) }
+            showNotice(Notice.SeekUnsupported)
             return false
         }
         feed.send(PlayerCommand.SeekTo(targetMs))
         seekCheckJob?.cancel()
+        val nearEnd = track.durationMs?.let { targetMs > it - SEEK_END_MARGIN_MS } ?: false
+        if (!track.isPlaying || nearEnd) return true
         seekCheckJob = viewModelScope.launch {
             delay(SEEK_CHECK_MS)
             val now = _state.value.track ?: return@launch
-            if (now.packageName != track.packageName || now.query != track.query) return@launch
-            if (abs(now.positionAt(clock()) - targetMs) > SEEK_TOLERANCE_MS) {
+            if (now.packageName != track.packageName || now.query != track.query || !now.isPlaying) return@launch
+            if (abs(now.positionAt(clock()) - targetMs) <= SEEK_TOLERANCE_MS) {
+                seekMisses.remove(track.packageName)
+                return@launch
+            }
+            val misses = (seekMisses[track.packageName] ?: 0) + 1
+            seekMisses[track.packageName] = misses
+            if (misses >= SEEK_MISSES_TO_BLOCK) {
                 seekBlocked += track.packageName
-                _state.update { it.copy(seekUnsupported = true, notice = Notice.SeekUnsupported) }
+                _state.update { it.copy(seekUnsupported = true) }
+                showNotice(Notice.SeekUnsupported)
             }
         }
         return true
@@ -158,7 +175,8 @@ class LyricsViewModel(
 
     fun openSearch() {
         val track = _state.value.track ?: return
-        val text = "${QueryCleaner.title(track.title)} ${QueryCleaner.artist(track.artist)}".trim()
+        val text = "${QueryCleaner.title(track.title)} ${track.artist}".trim()
+        searchQuery = loadedQuery
         _state.update { it.copy(search = SearchUi(text)) }
     }
 
@@ -171,7 +189,7 @@ class LyricsViewModel(
                 is SearchResult.Found -> SearchUi.Status.Results(result.candidates)
                 is SearchResult.Failed -> SearchUi.Status.Failed
             }
-            _state.update { state -> state.copy(search = state.search?.copy(status = status)) }
+            _state.update { state -> state.copy(search = state.search?.takeIf { it.text == text }?.copy(status = status) ?: state.search) }
         }
     }
 
@@ -182,6 +200,7 @@ class LyricsViewModel(
 
     fun choose(candidate: Candidate) {
         val query = loadedQuery ?: return
+        if (searchQuery != query) return
         searchJob?.cancel()
         loadJob?.cancel()
         translateJob?.cancel()
@@ -277,5 +296,7 @@ class LyricsViewModel(
         const val MAX_OFFSET_MS = 30_000L
         const val SEEK_CHECK_MS = 2_000L
         const val SEEK_TOLERANCE_MS = 4_000L
+        const val SEEK_END_MARGIN_MS = 5_000L
+        const val SEEK_MISSES_TO_BLOCK = 2
     }
 }

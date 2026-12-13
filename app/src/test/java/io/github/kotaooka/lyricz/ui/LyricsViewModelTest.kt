@@ -414,16 +414,20 @@ class LyricsViewModelTest {
     }
 
     @Test
-    fun `シークしても再生位置が動かなければそのアプリではシークできないと知らせ以後は送らない`() = runTest(dispatcher) {
+    fun `シークしても再生位置が動かないことが2回続けばそのアプリではシークできないと知らせ以後は送らない`() = runTest(dispatcher) {
         val vm = viewModel()
         play(song())
         vm.seekToLine(0)
-        advanceTimeBy(2_500)
+        advanceTimeBy(4_000)
+        assertEquals(false, vm.state.value.seekUnsupported)
+        assertEquals(null, vm.state.value.notice)
+        vm.seekToLine(0)
+        advanceTimeBy(4_000)
         assertEquals(true, vm.state.value.seekUnsupported)
         assertEquals(Notice.SeekUnsupported, vm.state.value.notice)
         vm.seekToLine(1)
         vm.seekTo(0.5f)
-        assertEquals(listOf(PlayerCommand.SeekTo(41_000)), feed.sent)
+        assertEquals(listOf(PlayerCommand.SeekTo(41_000), PlayerCommand.SeekTo(41_000)), feed.sent)
         play(song("Low Tide"))
         assertEquals(true, vm.state.value.seekUnsupported)
         assertEquals(null, vm.state.value.notice)
@@ -445,9 +449,68 @@ class LyricsViewModelTest {
     fun `知らせを消せる`() = runTest(dispatcher) {
         val vm = viewModel()
         play(song())
-        vm.seekToLine(0)
-        advanceTimeBy(2_500)
+        repeat(2) {
+            vm.seekToLine(0)
+            advanceTimeBy(4_000)
+        }
         vm.clearNotice()
         assertEquals(null, vm.state.value.notice)
+    }
+
+    @Test
+    fun `一時停止中や曲の終わり近くへのシークや別の操作をしたときはシークの確認をしない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song().copy(isPlaying = false))
+        repeat(2) {
+            vm.seekToLine(0)
+            advanceTimeBy(4_000)
+        }
+        assertEquals(false, vm.state.value.seekUnsupported)
+        play(song())
+        repeat(2) {
+            vm.seekTo(0.99f)
+            advanceTimeBy(4_000)
+        }
+        assertEquals(false, vm.state.value.seekUnsupported)
+        repeat(2) {
+            vm.seekToLine(0)
+            vm.control(PlayerCommand.Previous)
+            advanceTimeBy(4_000)
+        }
+        assertEquals(false, vm.state.value.seekUnsupported)
+    }
+
+    @Test
+    fun `同じ知らせがもう一度出ると知らせの番号が変わる`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        repeat(2) {
+            vm.seekToLine(0)
+            advanceTimeBy(4_000)
+        }
+        val first = vm.state.value.noticeId
+        vm.seekToLine(0)
+        assertEquals(Notice.SeekUnsupported, vm.state.value.notice)
+        assertEquals(first + 1, vm.state.value.noticeId)
+    }
+
+    @Test
+    fun `検索を開いた後に曲が変わったら古い候補を選んでも新しい曲には保存しない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        vm.openSearch()
+        play(song("Low Tide"))
+        vm.choose(candidate)
+        advanceUntilIdle()
+        assertEquals(Content.Synced(synced.lines), vm.state.value.content)
+        assertEquals(false, store.saved[song("Low Tide").query]!!.chosen)
+    }
+
+    @Test
+    fun `検索の欄には注記を外した曲名と元のアーティストが入る`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song("Paper Moons (feat. Mara Vale)").copy(artist = "The Harbor Lights, Mara Vale"))
+        vm.openSearch()
+        assertEquals("Paper Moons The Harbor Lights, Mara Vale", vm.state.value.search?.text)
     }
 }

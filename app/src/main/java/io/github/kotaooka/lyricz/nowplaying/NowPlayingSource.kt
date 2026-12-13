@@ -102,7 +102,7 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
         when (command) {
             PlayerCommand.TogglePlay -> press(
                 controller,
-                if (controller.playbackState?.state == PlaybackState.STATE_PLAYING) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY,
+                if (controller.playbackState?.state in activeStates) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY,
             )
             PlayerCommand.Next -> press(controller, KeyEvent.KEYCODE_MEDIA_NEXT)
             PlayerCommand.Previous -> press(controller, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
@@ -141,4 +141,16 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
 
     private fun artworkOf(meta: MediaMetadata): Bitmap? =
         meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART)
+
+    private companion object {
+        val activeStates = setOf(
+            PlaybackState.STATE_PLAYING,
+            PlaybackState.STATE_BUFFERING,
+            PlaybackState.STATE_CONNECTING,
+            PlaybackState.STATE_FAST_FORWARDING,
+            PlaybackState.STATE_REWINDING,
+            PlaybackState.STATE_SKIPPING_TO_NEXT,
+            PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+        )
+    }
 }

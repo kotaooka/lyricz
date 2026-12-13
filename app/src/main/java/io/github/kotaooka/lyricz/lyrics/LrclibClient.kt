@@ -1,6 +1,8 @@
 package io.github.kotaooka.lyricz.lyrics
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -26,6 +28,7 @@ class LrclibClient(
         val first = fetchExact(query)
         if (first != LyricsResult.NotFound) return first
         for (variant in QueryCleaner.variants(query)) {
+            currentCoroutineContext().ensureActive()
             val again = search(variant)
             if (again != LyricsResult.NotFound) return again
         }
@@ -87,6 +90,7 @@ class LrclibClient(
 
     private suspend fun send(url: HttpUrl): Reply {
         repeat(MAX_ATTEMPTS) { attempt ->
+            currentCoroutineContext().ensureActive()
             val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
             val outcome = try {
                 withContext(Dispatchers.IO) {

@@ -1,6 +1,8 @@
 package io.github.kotaooka.lyricz.lyrics
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -13,27 +15,35 @@ class FileLyricsStore(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : LyricsStore {
     private val json = Json { ignoreUnknownKeys = true }
+    private val lock = Mutex()
 
-    override suspend fun read(query: TrackQuery): Saved? = withContext(Dispatchers.IO) {
-        val file = fileFor(query)
-        if (!file.exists()) return@withContext null
-        runCatching { json.decodeFromString<Record>(file.readText()).toSaved() }.getOrNull()
+    override suspend fun read(query: TrackQuery): Saved? = lock.withLock {
+        withContext(Dispatchers.IO) {
+            val file = fileFor(query)
+            if (!file.exists()) return@withContext null
+            val saved = runCatching { json.decodeFromString<Record>(file.readText()).toSaved() }.getOrNull()
+            if (saved != null) file.setLastModified(clock())
+            saved
+        }
     }
 
-    override suspend fun write(query: TrackQuery, value: Saved) = withContext(Dispatchers.IO) {
-        dir.mkdirs()
-        val file = fileFor(query)
-        val temp = File(dir, file.name + ".tmp")
-        temp.writeText(json.encodeToString(Record.serializer(), Record.of(value)))
-        if (!temp.renameTo(file)) {
-            file.delete()
-            temp.renameTo(file)
+    override suspend fun write(query: TrackQuery, value: Saved) = lock.withLock {
+        withContext(Dispatchers.IO) {
+            dir.mkdirs()
+            val file = fileFor(query)
+            val temp = File(dir, file.name + ".tmp")
+            temp.writeText(json.encodeToString(Record.serializer(), Record.of(value)))
+            if (!temp.renameTo(file)) {
+                file.delete()
+                temp.renameTo(file)
+            }
+            file.setLastModified(clock())
+            prune()
         }
-        file.setLastModified(clock())
-        prune()
     }
 
     private fun prune() {
+        dir.listFiles { f -> f.name.endsWith(".tmp") }?.forEach { it.delete() }
         val files = dir.listFiles { f -> f.name.endsWith(".json") } ?: return
         if (files.size <= maxEntries) return
         files.sortedBy { it.lastModified() }.take(files.size - maxEntries).forEach { it.delete() }
