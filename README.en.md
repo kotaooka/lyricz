@@ -71,7 +71,7 @@ adb install -r lyricz-vX.Y.Z.apk
 1. Open Lyricz, tap "Open notification access" and turn on Lyricz. It is used only to read the title, artist and position of the song that is playing
 2. Play a song in your music app and the lyrics appear
 3. To use the tile, open Quick Settings, tap edit (the pencil) and add "Lyrics"
-4. The first time you open the floating window, the "Display over other apps" setting opens. Turn on Lyricz, go back and tap "Show in floating window" again. A notification is shown while it is open (its "Close" button also closes the window)
+4. The first time you open the floating window, the "Display over other apps" setting opens. Turn on Lyricz, go back and tap "Show in floating window" again. The floating window mirrors the app and the sheet, so turning on translation or adjusting timing in the app also applies to it
 
 - The bottom bar has play/pause, previous/next and seeking (tap or drag the bar). Turn off "Sync" to scroll the lyrics yourself
 - When no lyrics are found, you can also use "Search in browser" (a web search for the title and artist)
@@ -85,6 +85,8 @@ adb install -r lyricz-vX.Y.Z.apk
 - Translations are machine translations; metaphors and wordplay can be off
 - The first translation from each language downloads a model of about 30 MB
 - Play/pause and previous/next are sent as media buttons. Qobuz does not accept seeking from other apps, so tapping the bar or a line does not seek in Qobuz (Lyricz tells you once and then shows the bar as position only. Lyricz remembers such apps and turns seeking off from the start next time)
+- While the floating window is open, Lyricz appears under Android's "Active apps" (and in notifications on phones where notifications are allowed)
+- Export includes songs played at least once since updating to v1.3.0. Songs saved earlier and not played since cannot be exported, because their titles were not recorded (the export tells you how many)
 - Korean romanization follows spelling rules. Words whose pronunciation depends on word boundaries or how they are formed (such as compounds) may differ from the actual pronunciation
 
 ## What is sent

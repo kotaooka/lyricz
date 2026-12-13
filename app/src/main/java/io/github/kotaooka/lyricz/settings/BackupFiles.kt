@@ -3,6 +3,7 @@ package io.github.kotaooka.lyricz.settings
 import android.content.ContentResolver
 import android.net.Uri
 import io.github.kotaooka.lyricz.lyrics.LyricsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -12,7 +13,7 @@ class BackupFiles(
     private val repository: LyricsRepository,
 ) {
     sealed interface Outcome {
-        data class Exported(val tracks: Int) : Outcome
+        data class Exported(val tracks: Int, val skipped: Int = 0) : Outcome
         data class Imported(val tracks: Int) : Outcome
         data object TooNew : Outcome
         data object Unreadable : Outcome
@@ -25,8 +26,8 @@ class BackupFiles(
         withContext(Dispatchers.IO) {
             resolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
         }
-        Outcome.Exported(backup.tracks.size)
-    }.getOrElse { Outcome.Failed }
+        Outcome.Exported(backup.tracks.size, repository.unexportedCount())
+    }.getOrElse { if (it is CancellationException) throw it else Outcome.Failed }
 
     suspend fun import(uri: Uri): Outcome {
         val text = runCatching {
@@ -37,6 +38,8 @@ class BackupFiles(
         } catch (e: BackupError.TooNew) {
             return Outcome.TooNew
         } catch (e: BackupError) {
+            return Outcome.Unreadable
+        } catch (e: RuntimeException) {
             return Outcome.Unreadable
         }
         return runCatching {

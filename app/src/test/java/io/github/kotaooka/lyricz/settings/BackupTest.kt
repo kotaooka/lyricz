@@ -53,6 +53,23 @@ class BackupTest {
         Backup.decode("""{"name":"something else"}""")
     }
 
+    @Test
+    fun `形式の名前や版番号の型が違うファイルは読まない`() {
+        listOf(
+            """{"format":{},"version":1}""",
+            """{"format":[1],"version":1}""",
+            """{"format":"lyricz-backup","version":{}}""",
+            """{"format":"lyricz-backup","version":1,"tracks":{}}""",
+            "[]",
+        ).forEach { text ->
+            try {
+                Backup.decode(text)
+                throw AssertionError(text)
+            } catch (e: BackupError.NotBackup) {
+            }
+        }
+    }
+
     @Test(expected = BackupError.NotBackup::class)
     fun `JSON でないファイルは読まない`() {
         Backup.decode("not json")

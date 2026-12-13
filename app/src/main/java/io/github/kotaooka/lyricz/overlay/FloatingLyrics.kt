@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,17 +62,18 @@ fun FloatingLyrics(
     } else {
         -1
     }
-    val view = floatingView(state, index)
+    val view = remember(state, index) { floatingView(state, index) }
     val scale = prefs.textSize.scale
     val shape = RoundedCornerShape(20.dp)
     Row(
         Modifier
+            .padding(horizontal = 12.dp)
             .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .pointerInput(Unit) {
-                detectDragGestures(onDragEnd = onDragEnd) { change, drag ->
+                detectDragGestures(onDragEnd = onDragEnd, onDragCancel = onDragEnd) { change, drag ->
                     change.consume()
                     onDrag(drag.y)
                 }
@@ -127,9 +129,10 @@ private fun Lines(lines: FloatingView.Lines, scale: Float, romanize: Boolean) {
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (romanize && HangulRomanizer.hasHangul(current)) {
+            val reading = remember(current, romanize) { if (romanize && HangulRomanizer.hasHangul(current)) HangulRomanizer.romanize(current) else null }
+            if (reading != null) {
                 Text(
-                    HangulRomanizer.romanize(current),
+                    reading,
                     fontSize = 13.sp * scale,
                     lineHeight = 18.sp * scale,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),

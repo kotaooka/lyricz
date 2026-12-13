@@ -44,6 +44,8 @@ class LyricsRepository(
 
     suspend fun exportAll(): List<Pair<TrackQuery, Saved>> = writes.withLock { store.entries() }
 
+    suspend fun unexportedCount(): Int = writes.withLock { store.unnamedCount() }
+
     suspend fun importAll(entries: List<Pair<TrackQuery, Saved>>) = writes.withLock {
         entries.forEach { (query, saved) -> keepLocked(query, saved) }
     }

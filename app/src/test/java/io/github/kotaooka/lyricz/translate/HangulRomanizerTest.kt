@@ -31,15 +31,20 @@ class HangulRomanizerTest {
     fun `ㅎの激音化と脱落を写す`() = check("좋고" to "joko", "놓다" to "nota", "잡혀" to "japyeo", "낳지" to "nachi", "좋아" to "joa", "않아" to "ana", "싫어" to "sireo", "축하해" to "chukahae")
 
     @Test
+    fun `ㅎの後のㅅとㄺの後のㄱと激音化の後のㅣを発音どおりに書く`() = check(
+        "좋소" to "joso", "않소" to "anso", "읽고" to "ilgo", "맑게" to "malge", "닫히다" to "dachida", "굳히다" to "guchida",
+    )
+
+    @Test
     fun `空白で区切った語の間では音を変えずハングル以外はそのまま残す`() {
-        assertEquals("bul kkeuji ma", HangulRomanizer.romanize("불 끄지 마"))
-        assertEquals("(bulloriya) oh-na-na, think about that", HangulRomanizer.romanize("(불놀이야) oh-na-na, think about that"))
+        assertEquals("changmun yeolji ma", HangulRomanizer.romanize("창문 열지 마"))
+        assertEquals("(bamhaneuriya) oh-la-la, think it over", HangulRomanizer.romanize("(밤하늘이야) oh-la-la, think it over"))
         assertEquals("saranghae ㅋㅋ", HangulRomanizer.romanize("사랑해 ㅋㅋ"))
     }
 
     @Test
     fun `ハングルの音節を含む行だけを対象にする`() {
-        assertTrue(HangulRomanizer.hasHangul("Pop it up 불놀이야"))
+        assertTrue(HangulRomanizer.hasHangul("Run it back 밤하늘이야"))
         assertFalse(HangulRomanizer.hasHangul("Paper moons over Lisbon"))
         assertFalse(HangulRomanizer.hasHangul("ㅋㅋㅋ"))
     }

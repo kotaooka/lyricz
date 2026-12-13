@@ -51,6 +51,15 @@ class FileLyricsStore(
         }
     }
 
+    override suspend fun unnamedCount(): Int = lock.withLock {
+        withContext(Dispatchers.IO) {
+            val files = dir.listFiles { f -> f.name.endsWith(".json") } ?: return@withContext 0
+            files.count { file ->
+                runCatching { json.decodeFromString<Record>(file.readText()).query == null }.getOrDefault(false)
+            }
+        }
+    }
+
     private fun writeFile(query: TrackQuery, file: File, record: Record) {
         dir.mkdirs()
         val temp = File(dir, file.name + ".tmp")

@@ -109,7 +109,7 @@ class LyricsViewModel(
 
     init {
         viewModelScope.launch {
-            seekMemory.blocked.collect { remembered ->
+            seekMemory.blocked.distinctUntilChanged().collect { remembered ->
                 seekBlocked.clear()
                 seekBlocked += remembered
                 seekMisses.clear()

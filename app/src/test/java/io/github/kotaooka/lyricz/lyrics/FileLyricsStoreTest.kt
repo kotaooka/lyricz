@@ -114,7 +114,9 @@ class FileLyricsStoreTest {
         val file = dir.listFiles()!!.single()
         file.writeText(file.readText().replace(Regex(""","query":\{[^}]*\}"""), ""))
         assertEquals(emptyList<Pair<TrackQuery, Saved>>(), store.entries())
+        assertEquals(1, store.unnamedCount())
         store.read(track(1))
+        assertEquals(0, store.unnamedCount())
         assertEquals(listOf(track(1) to Saved(synced, 1)), store.entries())
     }
 }

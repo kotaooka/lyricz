@@ -104,4 +104,6 @@
     <string name="floating_idle">曲の再生を待っています</string>
     <string name="floating_no_timing">この歌詞には時刻が付いていません。タップしてアプリで読めます</string>
     <string name="floating_failed">歌詞を取得できませんでした</string>
+    <string name="backup_skipped">v1.3.0 より前に保存し、まだ流していない %1$d 曲は書き出していません。一度流すと書き出せます</string>
+    <string name="list_separator">、</string>
 </resources>

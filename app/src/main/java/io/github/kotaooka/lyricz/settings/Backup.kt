@@ -5,11 +5,12 @@ import io.github.kotaooka.lyricz.lyrics.SavedParts
 import io.github.kotaooka.lyricz.lyrics.TrackQuery
 import io.github.kotaooka.lyricz.ui.LyricsTextSize
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonPrimitive
 
 data class BackupSettings(
     val keepScreenOn: Boolean = true,
@@ -68,8 +69,8 @@ data class Backup(val settings: BackupSettings, val tracks: List<Pair<TrackQuery
 
         fun decode(text: String): Backup {
             val root = runCatching { json.parseToJsonElement(text) as JsonObject }.getOrNull() ?: throw BackupError.NotBackup()
-            if (root["format"]?.jsonPrimitive?.content != FORMAT) throw BackupError.NotBackup()
-            val version = runCatching { root["version"]!!.jsonPrimitive.int }.getOrNull() ?: throw BackupError.NotBackup()
+            if ((root["format"] as? JsonPrimitive)?.content != FORMAT) throw BackupError.NotBackup()
+            val version = (root["version"] as? JsonPrimitive)?.intOrNull ?: throw BackupError.NotBackup()
             if (version > VERSION) throw BackupError.TooNew()
             val file = runCatching { json.decodeFromJsonElement<File>(root) }.getOrNull() ?: throw BackupError.NotBackup()
             val s = file.settings

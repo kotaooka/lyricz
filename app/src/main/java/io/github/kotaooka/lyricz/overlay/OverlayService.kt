@@ -19,8 +19,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
@@ -37,10 +35,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelStoreOwner {
+class OverlayService : LifecycleService(), SavedStateRegistryOwner {
     private val savedState = SavedStateRegistryController.create(this)
     override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
-    override val viewModelStore = ViewModelStore()
 
     private lateinit var windowManager: WindowManager
     private var view: ComposeView? = null
@@ -51,11 +48,12 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelSto
         savedState.performRestore(null)
         super.onCreate()
         windowManager = getSystemService(WindowManager::class.java)
+        (application as LyriczApp).shared.acquire()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        if (intent?.action == ACTION_STOP || !Settings.canDrawOverlays(this)) {
+        if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -65,31 +63,33 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelSto
             notification(),
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
         )
+        if (!Settings.canDrawOverlays(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (view == null) show()
         return START_NOT_STICKY
     }
 
     private fun show() {
         val app = application as LyriczApp
-        val vm = ViewModelProvider(this, lyricsViewModelFactory(app))[LyricsViewModel::class.java]
+        val vm = ViewModelProvider(app.shared, lyricsViewModelFactory(app))[LyricsViewModel::class.java]
         val metrics = resources.displayMetrics
-        val margin = (12 * metrics.density).toInt()
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         params = WindowManager.LayoutParams(
-            metrics.widthPixels - margin * 2,
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = margin
             y = prefs.getInt(KEY_Y, (metrics.heightPixels * 0.12f).toInt())
         }
         val compose = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@OverlayService)
             setViewTreeSavedStateRegistryOwner(this@OverlayService)
-            setViewTreeViewModelStoreOwner(this@OverlayService)
+            setViewTreeViewModelStoreOwner(app.shared)
             setContent {
                 LyriczTheme {
                     FloatingLyrics(
@@ -147,7 +147,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelSto
     override fun onDestroy() {
         view?.let { windowManager.removeView(it) }
         view = null
-        viewModelStore.clear()
+        (application as LyriczApp).shared.release()
         _running.value = false
         super.onDestroy()
     }

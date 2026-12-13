@@ -88,7 +88,7 @@ fun SettingsScreen(
                 OutlinedButton(onClick = onDeleteModels, modifier = Modifier.heightIn(min = 44.dp).testTag("delete_models")) { Text(stringResource(R.string.delete_models), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
             }
             if (settings.seekBlocked.isNotEmpty()) {
-                InfoRow(stringResource(R.string.seek_blocked_title), stringResource(R.string.seek_blocked_body, settings.seekBlocked.sorted().joinToString("、")))
+                InfoRow(stringResource(R.string.seek_blocked_title), stringResource(R.string.seek_blocked_body, settings.seekBlocked.sorted().joinToString(stringResource(R.string.list_separator))))
                 Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                     OutlinedButton(onClick = onClearSeekBlocked, modifier = Modifier.heightIn(min = 44.dp).testTag("clear_seek_blocked")) {
                         Text(stringResource(R.string.seek_blocked_clear), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)

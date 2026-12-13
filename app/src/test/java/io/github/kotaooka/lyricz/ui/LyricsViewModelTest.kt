@@ -19,6 +19,7 @@ import io.github.kotaooka.lyricz.translate.TranslationOutcome
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -542,6 +543,34 @@ class LyricsViewModelTest {
             advanceTimeBy(4_000)
         }
         assertEquals(setOf("com.qobuz.music"), seekMemory.blocked.value)
+    }
+
+    @Test
+    fun `記録が同じまま流れ直しても数えたシークの失敗は消さない`() = runTest(dispatcher) {
+        val repeating = object : SeekMemory {
+            val flow = MutableSharedFlow<Set<String>>(replay = 1)
+            override val blocked = flow
+            override suspend fun block(packageName: String) {
+                flow.emit(setOf(packageName))
+            }
+        }
+        repeating.flow.emit(emptySet())
+        val vm = LyricsViewModel(
+            feed,
+            LyricsRepository(source, store, search = { searchResult }),
+            translator,
+            defaultTranslation,
+            { target },
+            { dispatcher.scheduler.currentTime },
+            repeating,
+        )
+        play(song())
+        vm.seekToLine(0)
+        advanceTimeBy(4_000)
+        repeating.flow.emit(emptySet())
+        vm.seekToLine(0)
+        advanceTimeBy(4_000)
+        assertEquals(setOf("com.qobuz.music"), repeating.flow.replayCache.single())
     }
 
     @Test

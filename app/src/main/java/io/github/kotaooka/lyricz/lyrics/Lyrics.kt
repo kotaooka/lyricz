@@ -34,6 +34,8 @@ interface LyricsStore {
     suspend fun read(query: TrackQuery): Saved?
     suspend fun write(query: TrackQuery, value: Saved)
     suspend fun entries(): List<Pair<TrackQuery, Saved>> = emptyList()
+
+    suspend fun unnamedCount(): Int = 0
 }
 
 object SavedParts {

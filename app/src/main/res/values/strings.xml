@@ -105,4 +105,6 @@
     <string name="floating_idle">Waiting for a song to play</string>
     <string name="floating_no_timing">These lyrics have no timing. Tap to read them in the app</string>
     <string name="floating_failed">Couldn\'t get the lyrics</string>
+    <string name="backup_skipped">%1$d songs saved before v1.3.0 and not played since were not exported. Play them once to include them</string>
+    <string name="list_separator">", "</string>
 </resources>

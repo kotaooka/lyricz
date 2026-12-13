@@ -92,6 +92,18 @@ object HangulRomanizer {
             }
             return
         }
+        if (f in setOf(27, 6, 15) && init[next] == S) {
+            fin[k] = when (f) {
+                6 -> 4
+                15 -> 8
+                else -> 0
+            }
+            return
+        }
+        if (f == 9 && init[next] == G) {
+            fin[k] = 8
+            return
+        }
         if (f in setOf(27, 6, 15) && init[next] in setOf(G, D, J)) {
             init[next] = when (init[next]) {
                 G -> K
@@ -117,7 +129,7 @@ object HangulRomanizer {
             }
             if (aspirated != null) {
                 fin[k] = aspirated.first
-                init[next] = aspirated.second
+                init[next] = if (aspirated.second == T && vowel[next] == VOWEL_I) CH else aspirated.second
             }
         }
     }
