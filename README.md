@@ -55,9 +55,10 @@
 |---|---|---|---|
 | Qobuz | できる | できる | できない（Qobuz が受け付けないため） |
 | Poweramp | できる | できる | できる |
+| YouTube Music | できる | できる | できる |
 | そのほかの音楽アプリ | 未確認 | 未確認 | 未確認 |
 
-動作を確かめたのは Qobuz と Poweramp（Xperia 1 VI・Android 16）です。通知やロック画面に再生中の曲名と操作ボタンを出す音楽アプリ（メディアセッションを使うアプリ）なら、同じように歌詞が出るはずです。Qobuz が鳴っているときは Qobuz を優先します。ほかのアプリで動いた・動かなかったときは、[Issues](https://github.com/kotaooka/lyricz/issues) で教えてください。
+動作を確かめたのは Qobuz・Poweramp・YouTube Music（Xperia 1 VI・Android 16）です。通知やロック画面に再生中の曲名と操作ボタンを出す音楽アプリ（メディアセッションを使うアプリ）なら、同じように歌詞が出るはずです。Qobuz が鳴っているときは Qobuz を優先します。ほかのアプリで動いた・動かなかったときは、[Issues](https://github.com/kotaooka/lyricz/issues) で教えてください。
 
 ## インストール
 
