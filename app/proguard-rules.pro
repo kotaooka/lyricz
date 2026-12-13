@@ -1,0 +1,2 @@
+-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
+-keep class com.google.mlkit.** { *; }

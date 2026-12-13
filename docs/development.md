@@ -39,6 +39,11 @@ python scripts/test-summary.py
 .\gradlew.bat :app:minifyReleaseWithR8
 ```
 
+release のビルドには R8（縮小）をかける。注意することは 2 つ。
+
+- ML Kit は部品の登録をクラス名で探すため、R8 が登録を壊すと起動時に落ちる。`app/proguard-rules.pro` で ML Kit を残している。消したり依存を上げたりしたら、縮小した APK をエミュレーターで動かし、起動と「訳」を確かめる
+- 配る APK は `arm64-v8a` だけにしている（翻訳の部品が CPU の種類ごとに約 17 MB あるため）。debug 版はエミュレーターで動くよう、すべての種類を入れる
+
 単体テストは、歌詞の解析・行の選び方・LRCLIB との通信（MockWebServer）・覚えておく処理・再生位置の計算・セッションの選び方・ViewModel を確かめる。テストの歌詞は架空のものだけを使う。
 
 ## エミュレーターで動かす
