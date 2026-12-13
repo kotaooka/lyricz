@@ -93,6 +93,20 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 </ul>
 </section>
 
+<section class="wrap section" aria-labelledby="apps">
+<h2 id="apps">Supported apps</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">App</th><th scope="col">What works</th></tr></thead>
+<tbody>
+<tr><td>Qobuz</td><td>Lyrics, translation, play/pause and previous/next. Seeking does not work (Qobuz does not accept it)</td></tr>
+<tr><td>Other music apps</td><td>Not tested</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Lyricz has been tested with Qobuz on Android 16. Music apps that show the playing song and playback buttons in notifications or on the lock screen should work the same way. When Qobuz is playing, Lyricz follows Qobuz. If you try another app, please tell us whether it worked in <a href="https://github.com/kotaooka/lyricz/issues">Issues</a>.</p>
+</section>
+
 <section class="wrap section" aria-labelledby="start">
 <h2 id="start">Getting started</h2>
 <ol class="steps">
@@ -102,20 +116,6 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 </ol>
 </section>
 
-<section class="wrap section" aria-labelledby="privacy">
-<h2 id="privacy">What is sent</h2>
-<div class="table-wrap">
-<table>
-<thead><tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">Why</th></tr></thead>
-<tbody>
-<tr><td>Title, artist, album and length</td><td>LRCLIB (lrclib.net)</td><td>To find lyrics</td></tr>
-<tr><td>Translation model requests</td><td>Google (ML Kit)</td><td>To download a language model the first time. Lyrics are not sent</td></tr>
-<tr><td>App name and version</td><td>GitHub (api.github.com)</td><td>To check for a new version (once a day; can be turned off)</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">No analytics or crash reports. Only settings are saved.</p>
-</section>
 </main>
 
 <footer class="wrap foot">

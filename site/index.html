@@ -93,6 +93,20 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 </ul>
 </section>
 
+<section class="wrap section" aria-labelledby="apps">
+<h2 id="apps">対応アプリ</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">アプリ</th><th scope="col">できること</th></tr></thead>
+<tbody>
+<tr><td>Qobuz</td><td>歌詞の表示と訳、再生・一時停止・前後の曲。シークはできません（Qobuz が受け付けないため）</td></tr>
+<tr><td>そのほかの音楽アプリ</td><td>未確認</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">動作を確かめたのは Qobuz（Android 16）です。通知やロック画面に再生中の曲名と操作ボタンを出す音楽アプリなら、同じように歌詞が出るはずです。Qobuz が鳴っているときは Qobuz を優先します。ほかのアプリで動いた・動かなかったときは、<a href="https://github.com/kotaooka/lyricz/issues">Issues</a> で教えてください。</p>
+</section>
+
 <section class="wrap section" aria-labelledby="start">
 <h2 id="start">使い方</h2>
 <ol class="steps">
@@ -102,20 +116,6 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 </ol>
 </section>
 
-<section class="wrap section" aria-labelledby="privacy">
-<h2 id="privacy">外部への送信</h2>
-<div class="table-wrap">
-<table>
-<thead><tr><th scope="col">何を</th><th scope="col">どこに</th><th scope="col">なぜ</th></tr></thead>
-<tbody>
-<tr><td>曲名・アーティスト・アルバム・長さ</td><td>LRCLIB（lrclib.net）</td><td>歌詞を探すため</td></tr>
-<tr><td>翻訳モデルの要求</td><td>Google（ML Kit）</td><td>初めて訳す言語のモデルをダウンロードするため。歌詞は送りません</td></tr>
-<tr><td>アプリ名と版</td><td>GitHub（api.github.com）</td><td>新しい版を確かめるため（1 日 1 回。設定で切れます）</td></tr>
-</tbody>
-</table>
-</div>
-<p class="note">解析やクラッシュの情報は送りません。保存するのは設定だけです。</p>
-</section>
 </main>
 
 <footer class="wrap foot">
