@@ -26,7 +26,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -88,6 +94,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.kotaooka.lyricz.R
 import io.github.kotaooka.lyricz.lyrics.LineLocator
 import io.github.kotaooka.lyricz.lyrics.LyricsResult
@@ -264,7 +271,7 @@ private fun LyricLines(texts: List<String>, translations: List<String>?, current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val anchor = maxHeight * 0.36f
         LaunchedEffect(currentIndex) {
-            if (currentIndex != null && currentIndex >= 0) listState.animateScrollToItem(currentIndex)
+            if (currentIndex != null && currentIndex >= 0) listState.glideTo(currentIndex)
         }
         LazyColumn(
             state = listState,
@@ -279,21 +286,49 @@ private fun LyricLines(texts: List<String>, translations: List<String>?, current
     }
 }
 
+private suspend fun LazyListState.glideTo(index: Int) {
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+    if (item == null || isScrollInProgress && item.offset == 0) {
+        if (item == null) animateScrollToItem(index)
+        return
+    }
+    animateScrollBy(item.offset.toFloat(), tween(LINE_GLIDE_MS, easing = FastOutSlowInEasing))
+}
+
+private const val LINE_GLIDE_MS = 520
+private const val OTHER_LINE_SCALE = 0.82f
+
 @Composable
 private fun LyricRow(text: String, translation: String?, distance: Int?, onTap: (() -> Unit)?) {
     val gold = MaterialTheme.colorScheme.primary
     val current = distance == 0
-    val alpha = when (distance) {
-        null, 0 -> 1f
-        1 -> 0.75f
-        2 -> 0.5f
-        else -> 0.3f
-    }
-    val blurRadius = when (distance) {
-        null, 0, 1 -> 0.dp
-        2 -> 0.6.dp
-        else -> 1.4.dp
-    }
+    val motion = tween<Float>(LINE_GLIDE_MS, easing = FastOutSlowInEasing)
+    val alpha by animateFloatAsState(
+        when (distance) {
+            null, 0 -> 1f
+            1 -> 0.75f
+            2 -> 0.5f
+            else -> 0.3f
+        },
+        motion,
+        label = "alpha",
+    )
+    val scale by animateFloatAsState(if (current || distance == null) 1f else OTHER_LINE_SCALE, motion, label = "scale")
+    val barAlpha by animateFloatAsState(if (current) 1f else 0f, motion, label = "bar")
+    val blurRadius by animateDpAsState(
+        when (distance) {
+            null, 0, 1 -> 0.dp
+            2 -> 0.6.dp
+            else -> 1.4.dp
+        },
+        tween(LINE_GLIDE_MS, easing = FastOutSlowInEasing),
+        label = "blur",
+    )
+    val textColor by animateColorAsState(
+        if (current || distance == null) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+        tween(LINE_GLIDE_MS, easing = FastOutSlowInEasing),
+        label = "color",
+    )
     val barWidth = with(LocalDensity.current) { 4.dp.toPx() }
     val seekLabel = stringResource(R.string.line_seek)
     Column(
@@ -301,31 +336,37 @@ private fun LyricRow(text: String, translation: String?, distance: Int?, onTap: 
             .fillMaxWidth()
             .then(if (onTap != null) Modifier.clickable(onClickLabel = seekLabel, onClick = onTap) else Modifier)
             .padding(horizontal = 28.dp)
-            .animateContentSize(tween(450))
             .drawBehind {
-                if (current) {
-                    drawRoundRect(gold, topLeft = Offset.Zero, size = Size(barWidth, size.height), cornerRadius = CornerRadius(barWidth / 2))
+                if (barAlpha > 0f) {
+                    drawRoundRect(
+                        gold,
+                        topLeft = Offset.Zero,
+                        size = Size(barWidth, size.height),
+                        cornerRadius = CornerRadius(barWidth / 2),
+                        alpha = barAlpha,
+                    )
                 }
             }
             .padding(start = 16.dp, top = 10.dp, bottom = 10.dp)
-            .alpha(alpha)
+            .graphicsLayer {
+                this.alpha = alpha
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0.5f)
+            }
             .blur(blurRadius),
     ) {
         if (text.isBlank()) {
             Text("♪", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            Text(
-                text,
-                style = if (current) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
-                color = if (current || distance == null) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(text, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 34.sp), color = textColor)
         }
         if (!translation.isNullOrBlank()) {
             Text(
                 translation,
-                style = if (current) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall,
-                color = if (current) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = if (current) 6.dp else 2.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                color = textColor,
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
     }
