@@ -4,10 +4,22 @@
 
 <h1>Lyricz</h1>
 
-<p>Qobuz や YouTube Music などで再生中の曲の歌詞を、再生位置に合わせて表示する Android アプリです。<br>
+<p><b>Qobuz や YouTube Music などで再生中の曲の歌詞を、再生位置に合わせて表示する Android アプリです。</b><br>
 外国語の歌詞には、端末の中で訳を付けられます。Qobuz の公式アプリではありません。</p>
 
-<p><a href="https://github.com/kotaooka/lyricz/releases/latest"><b>APK をダウンロード</b></a> · <a href="https://kotaooka.github.io/lyricz/">紹介ページ</a> · <a href="README.en.md">English</a></p>
+<p>
+<a href="https://github.com/kotaooka/lyricz/releases/latest"><b>APK をダウンロード</b></a> ·
+<a href="#できること"><b>できること</b></a> ·
+<a href="#対応アプリ"><b>対応アプリ</b></a> ·
+<a href="#インストール"><b>インストール</b></a> ·
+<a href="README.en.md"><b>English</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/lyricz/releases/latest"><img src="https://img.shields.io/github/v/release/kotaooka/lyricz?style=flat&color=FFB12F" alt="Release"></a>
+<img src="https://img.shields.io/badge/Android-9%2B%20APK-FFB12F?style=flat" alt="Android 9+ APK">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/lyricz?style=flat&color=FFB12F" alt="License"></a>
+</p>
 
 <p>
 <img src="docs/screenshots/dark-translation.png" width="200" alt="ダークテーマで、今の行を大きく表示し、各行に日本語訳を付けた画面">

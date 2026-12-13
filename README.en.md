@@ -4,13 +4,26 @@
 
 <h1>Lyricz</h1>
 
-<p>An Android app that shows lyrics for the song playing in Qobuz, YouTube Music and other apps, following the playback position.<br>
+<p><b>An Android app that shows lyrics for the song playing in Qobuz, YouTube Music and other apps, following the playback position.</b><br>
 It can translate lyrics on your device. Lyricz is not an official Qobuz app.</p>
 
-<p><a href="https://github.com/kotaooka/lyricz/releases/latest"><b>Download the APK</b></a> · <a href="https://kotaooka.github.io/lyricz/en/">Project page</a> · <a href="README.md">日本語</a></p>
+<p>
+<a href="https://github.com/kotaooka/lyricz/releases/latest"><b>Download the APK</b></a> ·
+<a href="#features"><b>Features</b></a> ·
+<a href="#supported-apps"><b>Supported apps</b></a> ·
+<a href="#install"><b>Install</b></a> ·
+<a href="README.md"><b>日本語</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/lyricz/releases/latest"><img src="https://img.shields.io/github/v/release/kotaooka/lyricz?style=flat&color=FFB12F" alt="Release"></a>
+<img src="https://img.shields.io/badge/Android-9%2B%20APK-FFB12F?style=flat" alt="Android 9+ APK">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/lyricz?style=flat&color=FFB12F" alt="License"></a>
+</p>
 
 <p>
 <img src="docs/screenshots/en-korean.png" width="200" alt="English interface with Korean and English lyrics, each Korean line translated into English">
+<img src="docs/screenshots/light-synced.png" width="200" alt="Light theme lyrics screen with the current line marked in gold">
 <img src="docs/screenshots/light-sheet.png" width="200" alt="The lyrics sheet opened from the Quick Settings tile">
 </p>
 
