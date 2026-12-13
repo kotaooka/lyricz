@@ -45,9 +45,10 @@ Project page: https://kotaooka.github.io/lyricz/en/
 | App | Lyrics and translation | Play/pause, previous/next | Seeking |
 |---|---|---|---|
 | Qobuz | Yes | Yes | No (Qobuz does not accept it) |
+| Poweramp | Yes | Yes | Yes |
 | Other music apps | Not tested | Not tested | Not tested |
 
-Lyricz has been tested with Qobuz on an Xperia 1 VI (Android 16). Music apps that show the playing song and playback buttons in notifications or on the lock screen (apps that use a media session) should work the same way. When Qobuz is playing, Lyricz follows Qobuz. If you try another app, please tell us whether it worked in [Issues](https://github.com/kotaooka/lyricz/issues).
+Lyricz has been tested with Qobuz and Poweramp on an Xperia 1 VI (Android 16). Music apps that show the playing song and playback buttons in notifications or on the lock screen (apps that use a media session) should work the same way. When Qobuz is playing, Lyricz follows Qobuz. If you try another app, please tell us whether it worked in [Issues](https://github.com/kotaooka/lyricz/issues).
 
 ## Install
 
