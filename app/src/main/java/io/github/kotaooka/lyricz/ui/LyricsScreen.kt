@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
@@ -195,7 +195,7 @@ private fun rememberCurrentIndex(track: NowPlaying, locate: (Long) -> Int): Int 
 
 @Composable
 private fun LyricLines(texts: List<String>, translations: List<String>?, currentIndex: Int?) {
-    val listState = rememberLazyListState()
+    val listState = remember(texts) { LazyListState() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val anchor = maxHeight * 0.36f
         LaunchedEffect(currentIndex) {

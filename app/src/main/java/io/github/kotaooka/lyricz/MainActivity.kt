@@ -1,5 +1,6 @@
 package io.github.kotaooka.lyricz
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -8,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,8 +28,11 @@ import io.github.kotaooka.lyricz.ui.theme.LyriczTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val settingsRequested = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        settingsRequested.value = intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)
         enableEdgeToEdge()
         val app = application as LyriczApp
         setContent {
@@ -36,6 +41,12 @@ class MainActivity : ComponentActivity() {
                 val state by vm.state.collectAsStateWithLifecycle()
                 val settings by app.settings.settings.collectAsStateWithLifecycle()
                 var showSettings by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(settingsRequested.value) {
+                    if (settingsRequested.value) {
+                        showSettings = true
+                        settingsRequested.value = false
+                    }
+                }
                 KeepScreenOn(settings.keepScreenOn && state.screen == Screen.Track && !showSettings)
                 when {
                     showSettings -> {
@@ -65,11 +76,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) settingsRequested.value = true
+    }
+
     override fun onResume() {
         super.onResume()
         (application as LyriczApp).feed.refresh()
     }
 }
+
+const val EXTRA_OPEN_SETTINGS = "io.github.kotaooka.lyricz.OPEN_SETTINGS"
 
 fun lyricsViewModelFactory(app: LyriczApp) = viewModelFactory {
     initializer { LyricsViewModel(app.feed, app.repository, app.translator, app.settings.translateByDefault) }

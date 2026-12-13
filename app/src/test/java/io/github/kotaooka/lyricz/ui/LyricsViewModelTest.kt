@@ -180,6 +180,16 @@ class LyricsViewModelTest {
     }
 
     @Test
+    fun `訳を最初から出す設定があとから読み込まれても訳が付く`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        assertEquals(Translation.Off, vm.state.value.translation)
+        defaultTranslation.value = true
+        advanceUntilIdle()
+        assertEquals(Translation.Shown(listOf("訳:I folded every letter", "訳:Paper moons over Lisbon")), vm.state.value.translation)
+    }
+
+    @Test
     fun `同期を切っても行はそのまま残る`() = runTest(dispatcher) {
         val vm = viewModel()
         play(song())

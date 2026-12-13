@@ -114,6 +114,38 @@ class LrclibClientTest {
     }
 
     @Test
+    fun `アルバムか長さが分からなければ最初から曲名とアーティストで探す`() = runTest {
+        server.enqueue(json("[${record(plain = "near")}]"))
+        val result = client.fetch(query.copy(album = null))
+        assertEquals("/api/search", server.takeRequest().url.encodedPath)
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("near"))), result)
+        server.enqueue(json("[${record(plain = "near")}]"))
+        client.fetch(query.copy(durationMs = null))
+        assertEquals("/api/search", server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun `取りに行って400が返っても探しに行く`() = runTest {
+        server.enqueue(json("""{"statusCode":400}""", 400))
+        server.enqueue(json("[${record(plain = "near")}]"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("near"))), client.fetch(query))
+    }
+
+    @Test
+    fun `取れた記録に歌詞が無ければ探しに行く`() = runTest {
+        server.enqueue(json(record()))
+        server.enqueue(json("[${record(plain = "near")}]"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("near"))), client.fetch(query))
+    }
+
+    @Test
+    fun `探した結果のうち歌詞のあるものを使う`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[${record(duration = 214.0)},${record(plain = "near", duration = 215.0)}]"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("near"))), client.fetch(query))
+    }
+
+    @Test
     fun `混んでいると言われたらRetryAfterの秒数だけ待ってから送り直す`() = runTest {
         server.enqueue(MockResponse.Builder().code(429).addHeader("Retry-After", "2").body("{}").build())
         server.enqueue(json(record(plain = "ok")))

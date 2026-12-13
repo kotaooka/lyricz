@@ -30,10 +30,8 @@ object SessionPicker {
     const val QOBUZ = "com.qobuz.music"
 
     fun pick(sessions: List<SessionState>): Int? {
-        if (sessions.isEmpty()) return null
         sessions.indexOfFirst { it.packageName == QOBUZ && it.isPlaying }.takeIf { it >= 0 }?.let { return it }
         sessions.indexOfFirst { it.isPlaying }.takeIf { it >= 0 }?.let { return it }
-        sessions.indexOfFirst { it.packageName == QOBUZ }.takeIf { it >= 0 }?.let { return it }
-        return 0
+        return sessions.indexOfFirst { it.packageName == QOBUZ }.takeIf { it >= 0 }
     }
 }

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -22,9 +23,8 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) {
         .map { Settings(keepScreenOn = it[keepScreenOnKey] ?: true, translateByDefault = it[translateKey] ?: false) }
         .stateIn(scope, SharingStarted.Eagerly, Settings())
 
-    val translateByDefault: StateFlow<Boolean> = settings
-        .map { it.translateByDefault }
-        .stateIn(scope, SharingStarted.Eagerly, false)
+    val translateByDefault: Flow<Boolean> = context.dataStore.data
+        .map { it[translateKey] ?: false }
 
     suspend fun setKeepScreenOn(value: Boolean) {
         context.dataStore.edit { it[keepScreenOnKey] = value }

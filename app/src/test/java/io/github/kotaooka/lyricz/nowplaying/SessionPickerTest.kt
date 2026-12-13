@@ -26,8 +26,8 @@ class SessionPickerTest {
     }
 
     @Test
-    fun `どれも止まっていてQobuzが無ければ最初のアプリを選ぶ`() {
-        assertEquals(0, SessionPicker.pick(listOf(otherPaused)))
+    fun `どれも止まっていてQobuzが無ければ選ばない`() {
+        assertNull(SessionPicker.pick(listOf(otherPaused)))
     }
 
     @Test

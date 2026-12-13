@@ -23,17 +23,18 @@ class LrclibClient(
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun fetch(query: TrackQuery): LyricsResult {
+        val album = query.album?.takeIf { it.isNotBlank() }
+        val duration = durationSeconds(query)
+        if (album == null || duration == null) return search(query)
         val getUrl = baseUrl.newBuilder()
             .addPathSegments("api/get")
             .addQueryParameter("track_name", query.title)
             .addQueryParameter("artist_name", query.artist)
-            .apply {
-                query.album?.takeIf { it.isNotBlank() }?.let { addQueryParameter("album_name", it) }
-                durationSeconds(query)?.let { addQueryParameter("duration", it.toString()) }
-            }
+            .addQueryParameter("album_name", album)
+            .addQueryParameter("duration", duration.toString())
             .build()
         return when (val got = send(getUrl)) {
-            is Reply.Ok -> decodeRecord(got.body)?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
+            is Reply.Ok -> decodeRecord(got.body)?.let { LyricsResult.Found(it) } ?: search(query)
             Reply.Missing -> search(query)
             is Reply.Fail -> LyricsResult.Failed(got.reason)
         }
@@ -49,8 +50,10 @@ class LrclibClient(
             is Reply.Ok -> {
                 val records = runCatching { json.decodeFromString<List<Record>>(got.body) }.getOrDefault(emptyList())
                 val wanted = query.durationMs?.let { it / 1000.0 }
-                val match = records.firstOrNull { wanted == null || it.duration == null || abs(it.duration - wanted) <= 2.0 }
-                match?.toLyrics()?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
+                records
+                    .filter { wanted == null || it.duration == null || abs(it.duration - wanted) <= 2.0 }
+                    .firstNotNullOfOrNull { it.toLyrics() }
+                    ?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
             }
             Reply.Missing -> LyricsResult.NotFound
             is Reply.Fail -> LyricsResult.Failed(got.reason)
@@ -65,7 +68,7 @@ class LrclibClient(
                     http.newCall(request).execute().use { response ->
                         when (response.code) {
                             200 -> Reply.Ok(response.body.string())
-                            404 -> Reply.Missing
+                            400, 404 -> Reply.Missing
                             429, 503 -> Busy(retryAfterMs(response.header("Retry-After")))
                             else -> Reply.Fail(LyricsResult.Failed.Reason.Server)
                         }

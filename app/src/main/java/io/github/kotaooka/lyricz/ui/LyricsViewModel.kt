@@ -13,7 +13,9 @@ import io.github.kotaooka.lyricz.nowplaying.NowPlayingFeed
 import io.github.kotaooka.lyricz.translate.LineTranslator
 import io.github.kotaooka.lyricz.translate.TranslationOutcome
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -53,18 +55,23 @@ class LyricsViewModel(
     private val feed: NowPlayingFeed,
     private val repository: LyricsRepository,
     private val translator: LineTranslator,
-    translateByDefault: StateFlow<Boolean>,
+    translateByDefault: Flow<Boolean>,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LyricsUiState())
     val state: StateFlow<LyricsUiState> = _state.asStateFlow()
 
-    private var translationWanted = translateByDefault.value
+    private var translationWanted = false
     private var loadedQuery: TrackQuery? = null
     private var loadJob: Job? = null
     private var translateJob: Job? = null
 
     init {
         viewModelScope.launch { feed.state.collect(::onFeed) }
+        viewModelScope.launch {
+            translateByDefault.distinctUntilChanged().collect { wanted ->
+                if (wanted != translationWanted) toggleTranslation()
+            }
+        }
     }
 
     fun refreshAccess() = feed.refresh()

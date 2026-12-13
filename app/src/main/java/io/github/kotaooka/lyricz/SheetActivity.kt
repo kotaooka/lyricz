@@ -100,7 +100,11 @@ class SheetActivity : ComponentActivity() {
                             onToggleTranslation = vm::toggleTranslation,
                             onToggleSync = vm::toggleSync,
                             onOpenSettings = {
-                                startActivity(Intent(this@SheetActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                startActivity(
+                                    Intent(this@SheetActivity, MainActivity::class.java)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        .putExtra(EXTRA_OPEN_SETTINGS, true),
+                                )
                                 finish()
                             },
                             compact = true,
