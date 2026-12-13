@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lyricz：再生中の曲の歌詞を、曲に合わせて表示する Android アプリ</title>
-<meta name="description" content="Qobuz などで再生中の曲の歌詞を LRCLIB から探し、今歌っている行に合わせて流す Android アプリ。洋楽や K-POP には端末の中で作った日本語訳を並べます。無料・オープンソース。">
+<title>Lyricz：再生中の曲の歌詞を表示する Android アプリ</title>
+<meta name="description" content="Qobuz や YouTube Music などで再生中の曲の歌詞を LRCLIB から取り、再生位置に合わせて表示する Android アプリ。外国語の歌詞には端末の中で訳を付けます。無料・オープンソース。">
 <link rel="canonical" href="https://kotaooka.github.io/lyricz/">
 <link rel="alternate" hreflang="ja" href="https://kotaooka.github.io/lyricz/">
 <link rel="alternate" hreflang="en" href="https://kotaooka.github.io/lyricz/en/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lyricz">
-<meta property="og:title" content="Lyricz：再生中の曲の歌詞を、曲に合わせて">
-<meta property="og:description" content="Qobuz などで再生中の曲の歌詞を LRCLIB から探し、今歌っている行に合わせて流す Android アプリ。洋楽や K-POP には端末の中で作った日本語訳を並べます。無料・オープンソース。">
+<meta property="og:title" content="Lyricz：再生中の曲の歌詞を表示する Android アプリ">
+<meta property="og:description" content="Qobuz や YouTube Music などで再生中の曲の歌詞を LRCLIB から取り、再生位置に合わせて表示する Android アプリ。外国語の歌詞には端末の中で訳を付けます。無料・オープンソース。">
 <meta property="og:url" content="https://kotaooka.github.io/lyricz/">
 <meta property="og:image" content="https://kotaooka.github.io/lyricz/og.png">
 <meta property="og:image:width" content="1200">
@@ -19,8 +19,8 @@
 <meta property="og:image:alt" content="Lyricz のアイコンと、今の行を金の線で示した歌詞の画面">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Lyricz：再生中の曲の歌詞を、曲に合わせて">
-<meta name="twitter:description" content="Qobuz などで再生中の曲の歌詞を LRCLIB から探し、今歌っている行に合わせて流す Android アプリ。洋楽や K-POP には端末の中で作った日本語訳を並べます。無料・オープンソース。">
+<meta name="twitter:title" content="Lyricz：再生中の曲の歌詞を表示する Android アプリ">
+<meta name="twitter:description" content="Qobuz や YouTube Music などで再生中の曲の歌詞を LRCLIB から取り、再生位置に合わせて表示する Android アプリ。外国語の歌詞には端末の中で訳を付けます。無料・オープンソース。">
 <meta name="twitter:image" content="https://kotaooka.github.io/lyricz/og.png">
 <meta name="theme-color" content="#121212">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
@@ -44,8 +44,8 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 <main>
 <section class="wrap hero">
 <div>
-<h1>再生中の曲の歌詞を、<br>曲に合わせて。</h1>
-<p class="lead">Qobuz などで聴いている曲の歌詞を探して、今歌っている行を大きく流します。洋楽や K-POP には、端末の中で作った日本語訳を行ごとに並べます。</p>
+<h1>再生中の曲の<wbr>歌詞を表示する<wbr> Android アプリ</h1>
+<p class="lead">Qobuz や YouTube Music で再生中の曲を読み取り、LRCLIB にある歌詞を出します。時刻つきの歌詞なら、再生に合わせて今の行が進みます。外国語の歌詞には、端末の中で訳を付けられます。</p>
 <div class="actions">
 <a class="button button-main" href="https://github.com/kotaooka/lyricz/releases/latest">APK をダウンロード</a>
 <a class="button button-sub" href="https://github.com/kotaooka/lyricz">GitHub で見る</a>
@@ -72,24 +72,20 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 <section class="wrap section" aria-labelledby="shots">
 <h2 id="shots">画面</h2>
 <div class="shots">
-<figure><img src="img/dark-translation.webp" width="220" height="489" alt="ダークテーマの歌詞の画面。今の行が大きく、各行の下に日本語訳" loading="lazy"><figcaption>今の行を大きく、訳は行ごとに</figcaption></figure>
-<figure><img src="img/light-synced.webp" width="220" height="489" alt="ライトテーマの歌詞の画面と、下の再生の操作" loading="lazy"><figcaption>再生・曲送り・シークもここから</figcaption></figure>
-<figure><img src="img/light-sheet.webp" width="220" height="489" alt="クイック設定のタイルから開いた、画面の下半分の歌詞シート" loading="lazy"><figcaption>タイルから、今のアプリの上に</figcaption></figure>
-<figure><img src="img/en-korean.webp" width="220" height="489" alt="英語の画面で、韓国語の行に英語の訳が付いた歌詞" loading="lazy"><figcaption>英語の画面と、韓国語の訳</figcaption></figure>
+<figure><img src="img/dark-translation.webp" width="220" height="489" alt="ダークテーマの歌詞の画面。今の行が大きく、各行の下に日本語訳" loading="lazy"><figcaption>ダーク・訳あり</figcaption></figure>
+<figure><img src="img/light-synced.webp" width="220" height="489" alt="ライトテーマの歌詞の画面と、下の再生の操作" loading="lazy"><figcaption>ライト</figcaption></figure>
+<figure><img src="img/light-sheet.webp" width="220" height="489" alt="クイック設定のタイルから開いた、画面の下半分の歌詞シート" loading="lazy"><figcaption>タイルから開くシート</figcaption></figure>
+<figure><img src="img/en-korean.webp" width="220" height="489" alt="英語の画面で、韓国語の行に英語の訳が付いた歌詞" loading="lazy"><figcaption>英語の画面（韓国語の行に英訳）</figcaption></figure>
 </div>
 </section>
 
 <section class="wrap section" aria-labelledby="features">
 <h2 id="features">できること</h2>
 <ul class="features">
-<li><h3>再生中の曲を自動で</h3><p>曲名を打ち込まなくても、Qobuz（ほかの音楽アプリも）で再生中の曲の歌詞を LRCLIB から探します。</p></li>
-<li><h3>曲に合わせて流れる</h3><p>時刻つきの歌詞なら、今歌っている行を金の線で示して流します。シークや一時停止にも付いてきます。</p></li>
-<li><h3>端末の中で訳す</h3><p>Google ML Kit で行ごとに訳します。韓国語と英語が混ざった歌詞も、それぞれの行を訳します。歌詞は外に送りません。</p></li>
-<li><h3>聴きながら操作</h3><p>再生・一時停止、前の曲・次の曲を、音楽アプリを開かずに操作できます。</p></li>
-<li><h3>ずれても、違っても</h3><p>歌詞のタイミングを 0.5 秒ずつ合わせたり、別の歌詞を探して選んだりできます。どちらも曲ごとに覚えます。</p></li>
-<li><h3>一度出た歌詞はすぐ出る</h3><p>歌詞を端末に保存するので、同じ曲は通信せずに表示します。</p></li>
-<li><h3>タイルからさっと</h3><p>クイック設定の「歌詞」で、今のアプリの上に半分の高さのシートを開きます。上に引くと全画面です。</p></li>
-<li><h3>日本語と英語</h3><p>画面も訳も、端末の言語に合わせて日本語か英語になります。新しい版が出たらアプリの中で知らせます。</p></li>
+<li><h3>歌詞を自動で出す</h3><p>再生中の曲名とアーティストで LRCLIB を探すので、曲名を入力する必要はありません。一度出た歌詞は端末に保存し、次からは通信せずに出します。</p></li>
+<li><h3>行ごとに訳す</h3><p>Google ML Kit を使い、端末の中で訳します。言語は行ごとに判定するので、韓国語と英語が混ざった歌詞でも両方を訳せます。</p></li>
+<li><h3>タイミングと歌詞を直せる</h3><p>タイミングは 0.5 秒単位でずらせます。違う歌詞が出たときは、LRCLIB を検索して別の歌詞を選べます。どちらも曲ごとに保存します。</p></li>
+<li><h3>音楽アプリを開かずに操作できる</h3><p>再生・一時停止・前後の曲・シークの操作ができます。クイック設定のタイルからは、今のアプリの上に歌詞を開けます。</p></li>
 </ul>
 </section>
 
@@ -106,7 +102,7 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 </tbody>
 </table>
 </div>
-<p class="note">動作を確かめたのは Qobuz・Poweramp・YouTube Music（Android 16）です。通知やロック画面に再生中の曲名と操作ボタンを出す音楽アプリなら、同じように歌詞が出るはずです。Qobuz が鳴っているときは Qobuz を優先します。ほかのアプリで動いた・動かなかったときは、<a href="https://github.com/kotaooka/lyricz/issues">Issues</a> で教えてください。</p>
+<p class="note">試したのは Android 16 の端末です。表にないアプリでも、通知やロック画面に曲名と操作ボタンが出るものなら動くはずです。Qobuz が鳴っているときは Qobuz を優先します。ほかのアプリで動いた・動かなかったときは、<a href="https://github.com/kotaooka/lyricz/issues">Issues</a> で教えてください。</p>
 </section>
 
 <section class="wrap section" aria-labelledby="start">
@@ -114,7 +110,7 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 <ol class="steps">
 <li><a href="https://github.com/kotaooka/lyricz/releases/latest">Releases</a> から <code>lyricz-vX.Y.Z.apk</code> をダウンロードして入れます。</li>
 <li>Lyricz を開き、「通知へのアクセスを開く」から Lyricz をオンにします。再生中の曲名・アーティスト・再生位置を読むためだけに使います。</li>
-<li>Qobuz で曲を再生すると、歌詞が出ます。</li>
+<li>音楽アプリで曲を再生すると、歌詞が出ます。</li>
 </ol>
 </section>
 
