@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onClearSeekBlocked = { app.appScope.launch { app.settings.clearSeekBlocked() } },
                             onTextSize = { app.appScope.launch { app.settings.setTextSize(it) } },
+                            onRomanize = { app.appScope.launch { app.settings.setRomanize(it) } },
                             onExport = { uri -> lifecycleScope.launch { showBackupOutcome(app.backups.export(uri)) } },
                             onImport = { uri -> lifecycleScope.launch { showBackupOutcome(app.backups.import(uri)) } },
                         )
@@ -98,6 +99,7 @@ class MainActivity : ComponentActivity() {
                         onCloseSearch = vm::closeSearch,
                         onClearNotice = vm::clearNotice,
                         textSize = settings.textSize,
+                        romanize = settings.romanize,
                         onOpenSettings = { showSettings = true },
                         banner = banner?.let { release ->
                             {

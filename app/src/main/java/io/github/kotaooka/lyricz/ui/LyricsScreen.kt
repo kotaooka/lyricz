@@ -75,6 +75,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import io.github.kotaooka.lyricz.translate.HangulRomanizer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -123,6 +124,7 @@ fun LyricsScreen(
     onCloseSearch: () -> Unit = {},
     onClearNotice: () -> Unit = {},
     textSize: LyricsTextSize = LyricsTextSize.Standard,
+    romanize: Boolean = true,
     banner: (@Composable () -> Unit)? = null,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
@@ -137,7 +139,7 @@ fun LyricsScreen(
                 when (state.screen) {
                     Screen.Idle -> Message(stringResource(R.string.idle_title), stringResource(R.string.idle_body))
                     Screen.NeedsAccess -> Message(stringResource(R.string.idle_title), stringResource(R.string.access_short))
-                    Screen.Track -> CompositionLocalProvider(LocalLyricsTextSize provides textSize) {
+                    Screen.Track -> CompositionLocalProvider(LocalLyricsTextSize provides textSize, LocalRomanize provides romanize) {
                         Body(state, onRetry, onSeekLine, onOpenSearch)
                     }
                 }
@@ -305,6 +307,8 @@ private const val OTHER_LINE_SCALE = 0.82f
 @Composable
 private fun LyricRow(text: String, translation: String?, distance: Int?, onTap: (() -> Unit)?) {
     val textScale = LocalLyricsTextSize.current.scale
+    val romanize = LocalRomanize.current
+    val reading = remember(text, romanize) { if (romanize && HangulRomanizer.hasHangul(text)) HangulRomanizer.romanize(text) else null }
     val gold = MaterialTheme.colorScheme.primary
     val current = distance == 0
     val motion = tween<Float>(LINE_GLIDE_MS, easing = FastOutSlowInEasing)
@@ -365,6 +369,14 @@ private fun LyricRow(text: String, translation: String?, distance: Int?, onTap: 
             Text("♪", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             Text(text, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp * textScale, lineHeight = 34.sp * textScale), color = textColor)
+            if (reading != null) {
+                Text(
+                    reading,
+                    style = MaterialTheme.typography.bodyLarge.let { it.copy(fontSize = it.fontSize * textScale, lineHeight = it.lineHeight * textScale) },
+                    color = textColor.copy(alpha = 0.8f),
+                    modifier = Modifier.padding(top = 2.dp).testTag("reading"),
+                )
+            }
         }
         if (!translation.isNullOrBlank()) {
             Text(

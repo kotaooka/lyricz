@@ -93,4 +93,6 @@
     <string name="backup_too_new">新しい版の Lyricz で書き出したファイルです。Lyricz を更新してから読み込んでください</string>
     <string name="backup_unreadable">Lyricz の書き出したファイルではないため、読み込めません</string>
     <string name="backup_failed">ファイルを読み書きできませんでした</string>
+    <string name="romanize">韓国語の読み方を付ける</string>
+    <string name="romanize_body">ハングルの行の下に、ローマ字の読みを出します（国立国語院の表記に沿います）</string>
 </resources>

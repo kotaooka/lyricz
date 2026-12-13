@@ -14,3 +14,5 @@ enum class LyricsTextSize(val key: String, val scale: Float) {
 }
 
 val LocalLyricsTextSize = staticCompositionLocalOf { LyricsTextSize.Standard }
+
+val LocalRomanize = staticCompositionLocalOf { true }

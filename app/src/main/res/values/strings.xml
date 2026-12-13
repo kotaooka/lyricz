@@ -94,4 +94,6 @@
     <string name="backup_too_new">This file was exported by a newer Lyricz. Update Lyricz, then import it</string>
     <string name="backup_unreadable">This file was not exported by Lyricz and can\'t be imported</string>
     <string name="backup_failed">Couldn\'t read or write the file</string>
+    <string name="romanize">Show Korean romanization</string>
+    <string name="romanize_body">Shows the romanized reading under lines in Hangul (Revised Romanization of Korean)</string>
 </resources>
