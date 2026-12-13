@@ -24,7 +24,7 @@ Lyricz：Qobuz などで再生中の曲の歌詞を LRCLIB から取り、曲に
 ## リリース
 - 版番号（`version.properties`）を上げた PR を main にマージすると自動リリース（`.github/workflows/release.yml`）。Claude はタグを作らない。
 - Secrets：`ANDROID_KEYSTORE_BASE64`・`ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`・`ANDROID_KEY_PASSWORD`。リポジトリ変数 `SIGNING_CERT_SHA256`。
-- 署名証明書の SHA-256：（鍵の登録後に書く）
+- 署名証明書の SHA-256：`94:D8:05:14:6E:69:25:DF:DA:1C:E8:F0:54:A4:19:C8:E1:D2:AA:9E:7B:C0:64:23:6A:85:3D:10:97:4D:C7:2E`（鍵を作り直すと上書きインストールできなくなる）
 
 ## 実機
 - Xperia 1 VI（Android 16 / API 36）：接続方法は `CLAUDE.local.md`。
