@@ -1,5 +1,10 @@
 package io.github.kotaooka.lyricz.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import java.time.LocalDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -54,8 +59,12 @@ fun SettingsScreen(
     onDeleteModels: () -> Unit,
     onClearSeekBlocked: () -> Unit = {},
     onTextSize: (LyricsTextSize) -> Unit = {},
+    onExport: (Uri) -> Unit = {},
+    onImport: (Uri) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let(onExport) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImport) }
     Column(
         Modifier
             .fillMaxSize()
@@ -83,6 +92,18 @@ fun SettingsScreen(
                         Text(stringResource(R.string.seek_blocked_clear), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
                     }
                 }
+            }
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            InfoRow(stringResource(R.string.backup_title), stringResource(R.string.backup_body))
+            Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = { exportLauncher.launch("lyricz-backup-${LocalDate.now()}.json") },
+                    modifier = Modifier.heightIn(min = 44.dp).testTag("export"),
+                ) { Text(stringResource(R.string.backup_export), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    modifier = Modifier.heightIn(min = 44.dp).testTag("import"),
+                ) { Text(stringResource(R.string.backup_import), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
             }
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             InfoRow(stringResource(R.string.version), "v$versionName")

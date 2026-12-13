@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,6 +77,8 @@ class MainActivity : ComponentActivity() {
                             },
                             onClearSeekBlocked = { app.appScope.launch { app.settings.clearSeekBlocked() } },
                             onTextSize = { app.appScope.launch { app.settings.setTextSize(it) } },
+                            onExport = { uri -> lifecycleScope.launch { showBackupOutcome(app.backups.export(uri)) } },
+                            onImport = { uri -> lifecycleScope.launch { showBackupOutcome(app.backups.import(uri)) } },
                         )
                     }
                     state.screen == Screen.NeedsAccess -> PermissionScreen()
@@ -119,6 +122,17 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         (application as LyriczApp).feed.refresh()
     }
+}
+
+private fun android.app.Activity.showBackupOutcome(outcome: io.github.kotaooka.lyricz.settings.BackupFiles.Outcome) {
+    val text = when (outcome) {
+        is io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.Exported -> getString(R.string.backup_exported, outcome.tracks)
+        is io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.Imported -> getString(R.string.backup_imported, outcome.tracks)
+        io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.TooNew -> getString(R.string.backup_too_new)
+        io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.Unreadable -> getString(R.string.backup_unreadable)
+        io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.Failed -> getString(R.string.backup_failed)
+    }
+    Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 }
 
 const val EXTRA_OPEN_SETTINGS = "io.github.kotaooka.lyricz.OPEN_SETTINGS"

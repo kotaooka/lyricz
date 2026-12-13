@@ -84,4 +84,13 @@
     <string name="text_size_standard">標準</string>
     <string name="text_size_large">大</string>
     <string name="text_size_huge">特大</string>
+    <string name="backup_title">書き出しと読み込み</string>
+    <string name="backup_body">保存した歌詞・選んだ歌詞・ずらした時間と設定を、1 つのファイルに書き出します。機種変更のときは、書き出したファイルを新しい端末で読み込みます。同じ曲の保存は上書きします</string>
+    <string name="backup_export">書き出す</string>
+    <string name="backup_import">読み込む</string>
+    <string name="backup_exported">書き出しました（%1$d 曲）</string>
+    <string name="backup_imported">読み込みました（%1$d 曲）</string>
+    <string name="backup_too_new">新しい版の Lyricz で書き出したファイルです。Lyricz を更新してから読み込んでください</string>
+    <string name="backup_unreadable">Lyricz の書き出したファイルではないため、読み込めません</string>
+    <string name="backup_failed">ファイルを読み書きできませんでした</string>
 </resources>

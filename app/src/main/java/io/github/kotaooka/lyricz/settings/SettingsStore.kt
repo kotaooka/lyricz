@@ -27,6 +27,7 @@ data class Settings(
     val dismissedUpdate: String? = null,
     val seekBlocked: Set<String> = emptySet(),
     val textSize: LyricsTextSize = LyricsTextSize.Standard,
+    val romanize: Boolean = true,
 )
 
 class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekMemory {
@@ -37,6 +38,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
     private val dismissedUpdateKey = stringPreferencesKey("dismissed_update")
     private val seekBlockedKey = stringSetPreferencesKey("seek_blocked")
     private val textSizeKey = stringPreferencesKey("text_size")
+    private val romanizeKey = booleanPreferencesKey("romanize")
 
     val settings: StateFlow<Settings> = context.dataStore.data
         .map(::toSettings)
@@ -50,6 +52,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
         dismissedUpdate = prefs[dismissedUpdateKey],
         seekBlocked = prefs[seekBlockedKey] ?: emptySet(),
         textSize = LyricsTextSize.of(prefs[textSizeKey]),
+        romanize = prefs[romanizeKey] ?: true,
     )
 
     suspend fun load(): Settings = toSettings(context.dataStore.data.first())
@@ -81,6 +84,25 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
 
     suspend fun setTextSize(value: LyricsTextSize) {
         context.dataStore.edit { it[textSizeKey] = value.key }
+    }
+
+    suspend fun setRomanize(value: Boolean) {
+        context.dataStore.edit { it[romanizeKey] = value }
+    }
+
+    suspend fun backupSettings(): BackupSettings = load().let {
+        BackupSettings(it.keepScreenOn, it.translateByDefault, it.autoUpdateCheck, it.textSize, it.romanize, it.seekBlocked)
+    }
+
+    suspend fun restore(value: BackupSettings) {
+        context.dataStore.edit {
+            it[keepScreenOnKey] = value.keepScreenOn
+            it[translateKey] = value.translateByDefault
+            it[autoUpdateKey] = value.autoUpdateCheck
+            it[textSizeKey] = value.textSize.key
+            it[romanizeKey] = value.romanize
+            it[seekBlockedKey] = value.seekBlocked
+        }
     }
 
     suspend fun clearSeekBlocked() {

@@ -33,6 +33,26 @@ data class Saved(
 interface LyricsStore {
     suspend fun read(query: TrackQuery): Saved?
     suspend fun write(query: TrackQuery, value: Saved)
+    suspend fun entries(): List<Pair<TrackQuery, Saved>> = emptyList()
+}
+
+object SavedParts {
+    data class Parts(val kind: String, val times: List<Long>, val lines: List<String>)
+
+    fun of(lyrics: Lyrics?): Parts = when (lyrics) {
+        is Lyrics.Synced -> Parts("synced", lyrics.lines.map { it.timeMs }, lyrics.lines.map { it.text })
+        is Lyrics.Plain -> Parts("plain", emptyList(), lyrics.lines)
+        Lyrics.Instrumental -> Parts("instrumental", emptyList(), emptyList())
+        null -> Parts("missing", emptyList(), emptyList())
+    }
+
+    fun lyrics(kind: String, times: List<Long>, lines: List<String>): Lyrics? = when (kind) {
+        "synced" -> Lyrics.Synced(times.zip(lines) { t, l -> LyricLine(t, l) })
+        "plain" -> Lyrics.Plain(lines)
+        "instrumental" -> Lyrics.Instrumental
+        "missing" -> null
+        else -> throw IllegalArgumentException("unknown kind: $kind")
+    }
 }
 
 object NoStore : LyricsStore {

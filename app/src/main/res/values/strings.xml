@@ -85,4 +85,13 @@
     <string name="text_size_standard">Default</string>
     <string name="text_size_large">Large</string>
     <string name="text_size_huge">Huge</string>
+    <string name="backup_title">Export and import</string>
+    <string name="backup_body">Exports saved lyrics, chosen lyrics, timing adjustments and settings to one file. When you change phones, import the file on the new one. Songs already saved are overwritten</string>
+    <string name="backup_export">Export</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_exported">Exported (%1$d songs)</string>
+    <string name="backup_imported">Imported (%1$d songs)</string>
+    <string name="backup_too_new">This file was exported by a newer Lyricz. Update Lyricz, then import it</string>
+    <string name="backup_unreadable">This file was not exported by Lyricz and can\'t be imported</string>
+    <string name="backup_failed">Couldn\'t read or write the file</string>
 </resources>

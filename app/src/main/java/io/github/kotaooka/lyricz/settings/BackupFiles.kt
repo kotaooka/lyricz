@@ -1,0 +1,48 @@
+package io.github.kotaooka.lyricz.settings
+
+import android.content.ContentResolver
+import android.net.Uri
+import io.github.kotaooka.lyricz.lyrics.LyricsRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+class BackupFiles(
+    private val resolver: ContentResolver,
+    private val settings: SettingsStore,
+    private val repository: LyricsRepository,
+) {
+    sealed interface Outcome {
+        data class Exported(val tracks: Int) : Outcome
+        data class Imported(val tracks: Int) : Outcome
+        data object TooNew : Outcome
+        data object Unreadable : Outcome
+        data object Failed : Outcome
+    }
+
+    suspend fun export(uri: Uri): Outcome = runCatching {
+        val backup = Backup(settings.backupSettings(), repository.exportAll())
+        val text = backup.encode(System.currentTimeMillis())
+        withContext(Dispatchers.IO) {
+            resolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+        }
+        Outcome.Exported(backup.tracks.size)
+    }.getOrElse { Outcome.Failed }
+
+    suspend fun import(uri: Uri): Outcome {
+        val text = runCatching {
+            withContext(Dispatchers.IO) { resolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
+        }.getOrElse { return Outcome.Failed }
+        val backup = try {
+            Backup.decode(text)
+        } catch (e: BackupError.TooNew) {
+            return Outcome.TooNew
+        } catch (e: BackupError) {
+            return Outcome.Unreadable
+        }
+        return runCatching {
+            repository.importAll(backup.tracks)
+            settings.restore(backup.settings)
+            Outcome.Imported(backup.tracks.size)
+        }.getOrElse { Outcome.Failed }
+    }
+}

@@ -42,6 +42,12 @@ class LyricsRepository(
         keepLocked(query, saved.copy(offsetMs = offsetMs))
     }
 
+    suspend fun exportAll(): List<Pair<TrackQuery, Saved>> = writes.withLock { store.entries() }
+
+    suspend fun importAll(entries: List<Pair<TrackQuery, Saved>>) = writes.withLock {
+        entries.forEach { (query, saved) -> keepLocked(query, saved) }
+    }
+
     suspend fun search(text: String): SearchResult = network.withLock { search.search(text) }
 
     private suspend fun savedFor(query: TrackQuery): Saved? {

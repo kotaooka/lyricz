@@ -21,25 +21,45 @@ class FileLyricsStore(
         withContext(Dispatchers.IO) {
             val file = fileFor(query)
             if (!file.exists()) return@withContext null
-            val saved = runCatching { json.decodeFromString<Record>(file.readText()).toSaved() }.getOrNull()
-            if (saved != null) file.setLastModified(clock())
+            val record = runCatching { json.decodeFromString<Record>(file.readText()) }.getOrNull()
+            val saved = record?.let { runCatching { it.toSaved() }.getOrNull() } ?: return@withContext null
+            if (record.query == null) {
+                writeFile(query, file, record.copy(query = StoredQuery.of(query)))
+            } else {
+                file.setLastModified(clock())
+            }
             saved
         }
     }
 
     override suspend fun write(query: TrackQuery, value: Saved) = lock.withLock {
         withContext(Dispatchers.IO) {
-            dir.mkdirs()
-            val file = fileFor(query)
-            val temp = File(dir, file.name + ".tmp")
-            temp.writeText(json.encodeToString(Record.serializer(), Record.of(value)))
-            if (!temp.renameTo(file)) {
-                file.delete()
-                temp.renameTo(file)
-            }
-            file.setLastModified(clock())
+            writeFile(query, fileFor(query), Record.of(value, query))
             prune()
         }
+    }
+
+    override suspend fun entries(): List<Pair<TrackQuery, Saved>> = lock.withLock {
+        withContext(Dispatchers.IO) {
+            val files = dir.listFiles { f -> f.name.endsWith(".json") } ?: return@withContext emptyList()
+            files.sortedBy { it.lastModified() }.mapNotNull { file ->
+                runCatching {
+                    val record = json.decodeFromString<Record>(file.readText())
+                    record.query?.let { it.toQuery() to record.toSaved() }
+                }.getOrNull()
+            }
+        }
+    }
+
+    private fun writeFile(query: TrackQuery, file: File, record: Record) {
+        dir.mkdirs()
+        val temp = File(dir, file.name + ".tmp")
+        temp.writeText(json.encodeToString(Record.serializer(), record))
+        if (!temp.renameTo(file)) {
+            file.delete()
+            temp.renameTo(file)
+        }
+        file.setLastModified(clock())
     }
 
     private fun prune() {
@@ -57,6 +77,15 @@ class FileLyricsStore(
     }
 
     @Serializable
+    private data class StoredQuery(val title: String, val artist: String, val album: String? = null, val durationMs: Long? = null) {
+        fun toQuery() = TrackQuery(title, artist, album, durationMs)
+
+        companion object {
+            fun of(query: TrackQuery) = StoredQuery(query.title, query.artist, query.album, query.durationMs)
+        }
+    }
+
+    @Serializable
     private data class Record(
         val version: Int = 1,
         val kind: String,
@@ -65,27 +94,22 @@ class FileLyricsStore(
         val savedAtMs: Long,
         val chosen: Boolean = false,
         val offsetMs: Long = 0,
+        val query: StoredQuery? = null,
     ) {
-        fun toSaved(): Saved {
-            val lyrics = when (kind) {
-                "synced" -> Lyrics.Synced(times.zip(lines) { t, l -> LyricLine(t, l) })
-                "plain" -> Lyrics.Plain(lines)
-                "instrumental" -> Lyrics.Instrumental
-                "missing" -> null
-                else -> error("unknown kind")
-            }
-            return Saved(lyrics, savedAtMs, chosen, offsetMs)
-        }
+        fun toSaved(): Saved = Saved(SavedParts.lyrics(kind, times, lines), savedAtMs, chosen, offsetMs)
 
         companion object {
-            fun of(saved: Saved): Record {
-                val base = Record(kind = "missing", savedAtMs = saved.savedAtMs, chosen = saved.chosen, offsetMs = saved.offsetMs)
-                return when (val lyrics = saved.lyrics) {
-                    is Lyrics.Synced -> base.copy(kind = "synced", times = lyrics.lines.map { it.timeMs }, lines = lyrics.lines.map { it.text })
-                    is Lyrics.Plain -> base.copy(kind = "plain", lines = lyrics.lines)
-                    Lyrics.Instrumental -> base.copy(kind = "instrumental")
-                    null -> base
-                }
+            fun of(saved: Saved, query: TrackQuery): Record {
+                val parts = SavedParts.of(saved.lyrics)
+                return Record(
+                    kind = parts.kind,
+                    times = parts.times,
+                    lines = parts.lines,
+                    savedAtMs = saved.savedAtMs,
+                    chosen = saved.chosen,
+                    offsetMs = saved.offsetMs,
+                    query = StoredQuery.of(query),
+                )
             }
         }
     }

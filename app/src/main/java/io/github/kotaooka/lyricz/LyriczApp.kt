@@ -52,6 +52,8 @@ class LyriczApp : Application() {
         )
     }
 
+    val backups by lazy { io.github.kotaooka.lyricz.settings.BackupFiles(contentResolver, settings, repository) }
+
     override fun onCreate() {
         super.onCreate()
         settings
