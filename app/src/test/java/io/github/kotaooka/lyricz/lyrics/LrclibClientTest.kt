@@ -176,4 +176,34 @@ class LrclibClientTest {
         assertEquals(LyricsResult.Failed(LyricsResult.Failed.Reason.Server), client.fetch(query))
         assertEquals(1, server.requestCount)
     }
+
+    @Test
+    fun `見つからなければ曲名の注記を外して探し直す`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[]"))
+        server.enqueue(json("[${record(plain = "near")}]"))
+        val result = client.fetch(query.copy(title = "Paper Moons Over Lisbon - 2011 Remaster"))
+        server.takeRequest()
+        server.takeRequest()
+        val retry = server.takeRequest().url
+        assertEquals("/api/search", retry.encodedPath)
+        assertEquals("Paper Moons Over Lisbon", retry.queryParameter("track_name"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("near"))), result)
+    }
+
+    @Test
+    fun `探し直しても無ければ見つからないにして注記の無い曲名では探し直さない`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[]"))
+        assertEquals(LyricsResult.NotFound, client.fetch(query))
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `探し直しの途中で通信が失敗したら失敗にする`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[]"))
+        server.enqueue(MockResponse.Builder().code(500).body("oops").build())
+        assertEquals(LyricsResult.Failed(LyricsResult.Failed.Reason.Server), client.fetch(query.copy(artist = "The Harbor Lights, Mara Vale")))
+    }
 }

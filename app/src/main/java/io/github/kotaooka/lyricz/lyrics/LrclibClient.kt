@@ -23,6 +23,16 @@ class LrclibClient(
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun fetch(query: TrackQuery): LyricsResult {
+        val first = fetchExact(query)
+        if (first != LyricsResult.NotFound) return first
+        for (variant in QueryCleaner.variants(query)) {
+            val again = search(variant)
+            if (again != LyricsResult.NotFound) return again
+        }
+        return LyricsResult.NotFound
+    }
+
+    private suspend fun fetchExact(query: TrackQuery): LyricsResult {
         val album = query.album?.takeIf { it.isNotBlank() }
         val duration = durationSeconds(query)
         if (album == null || duration == null) return search(query)
