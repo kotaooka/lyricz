@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B 標準</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="../data.js"></script><script src="../common.js"></script>
+<style>
+:root{--ground:#121212;--face:#242424;--ink:#FFFFFF;--sub:#BDBDBD;--gold:#FFB12F;--on-gold:#333333;--rule:#2E2E2E;--obi-rest:#2A2A2A;
+--lyric:"Literata",Georgia,serif;--ui:"Zen Kaku Gothic New",system-ui,sans-serif}
+[data-theme=light]{--ground:#FFFFFF;--face:#F2F2F2;--ink:#333333;--sub:#616161;--rule:#E3E3E3;--obi-rest:#EDEDED}
+*{box-sizing:border-box;margin:0}
+html,body{width:412px;height:915px;overflow:hidden;background:var(--ground)}
+.app{position:relative;width:412px;height:915px;overflow:hidden;background:var(--ground);color:var(--ink);font-family:var(--ui)}
+.obi{position:absolute;left:0;top:0;bottom:0;width:20px;background:var(--obi-rest)}
+.obi i{position:absolute;left:0;right:0;top:0;background:var(--gold)}
+.obi b{position:absolute;left:0;right:0;height:3px;background:var(--ink)}
+.page{position:absolute;left:20px;right:0;top:0;bottom:0;display:flex;flex-direction:column}
+.head{padding:44px 20px 16px 24px;display:flex;gap:14px;align-items:flex-start;border-bottom:1px solid var(--rule)}
+.head img{width:64px;height:64px}
+.head .t{font-family:var(--lyric);font-weight:600;font-size:20px;line-height:1.25}
+.head .a{font-size:14px;color:var(--sub);margin-top:4px}
+.head .src{font-size:12px;color:var(--sub);margin-top:6px}
+.head .gear{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;color:var(--sub);font-size:22px;flex:none}
+.body{flex:1;overflow:hidden;padding:8px 20px 0 24px;position:relative;-webkit-mask:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
+.track{transition:transform 250ms cubic-bezier(.2,0,0,1)}
+.ln{padding:12px 12px 12px 14px;margin-left:-14px;border-radius:6px;transition:background 180ms}
+.ln .en{font-family:var(--lyric);font-size:18px;line-height:1.45}
+.ln .ja{font-size:14px;line-height:1.6;color:var(--sub);margin-top:2px}
+.ln.cur{background:var(--face);box-shadow:inset 4px 0 0 var(--gold)}
+.ln.cur .en{font-weight:600}
+.ln.cur .ja{color:var(--ink)}
+.ln.past .en{color:var(--sub)}
+.gap{height:14px}
+.bar{display:flex;border-top:1px solid var(--rule);padding:10px 16px 28px 16px;gap:8px;align-items:center}
+.tg{height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;border-radius:8px;color:var(--ink)}
+.tg .sw{width:34px;height:20px;border-radius:10px;background:var(--gold);position:relative}
+.tg .sw::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--on-gold)}
+.tg.search{margin-left:auto;border:1.5px solid var(--ink)}
+.time{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;padding:0 20px 0 24px;margin:10px 0 6px}
+/* sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;height:540px;background:var(--ground);border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+.sheet .page{left:20px}
+.sheet .head{padding:28px 20px 12px 24px}
+.sheet .head img{width:48px;height:48px}
+.sheet .head .t{font-size:17px}
+.handle{position:absolute;top:10px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--sub);opacity:.6;z-index:3}
+</style></head><body>
+<div class="app" id="app"></div>
+<script>
+const T=DATA.track,c=DATA.current,p=T.position/T.duration;
+const stanzaBreak=new Set([4,8]);
+function lines(){return DATA.lines.map((l,i)=>`${stanzaBreak.has(i)?'<div class="gap"></div>':''}<div class="ln ${i===c?'cur':i<c?'past':''}"><div class="en">${l.en}</div><div class="ja">${l.ja}</div></div>`).join("")}
+function page(compact){return `<div class="obi"><i style="height:${p*100}%"></i><b style="top:calc(${p*100}% - 1px)"></b></div>
+<div class="page"><div class="head"><img src="${ART_URL}" alt=""><div><div class="t">${T.title}</div><div class="a">${T.artist}</div>${compact?'':`<div class="src">時刻つきの歌詞・LRCLIB</div>`}</div><div class="gear" aria-label="設定">⚙</div></div>
+<div class="time">${fmt(T.position)} / ${fmt(T.duration)}</div>
+<div class="body"><div class="track" id="track">${lines()}</div></div>
+<div class="bar"><div class="tg">訳 <span class="sw"></span></div><div class="tg">同期 <span class="sw"></span></div><div class="tg search">ブラウザで探す</div></div></div>`}
+const app=document.getElementById("app");
+if(SCREEN==="sheet"){document.head.insertAdjacentHTML("beforeend",`<style>${BEHIND_CSS}</style>`);app.innerHTML=playerBehind()+`<div class="scrim"></div><div class="sheet"><div class="handle"></div>${page(true)}</div>`}
+else app.innerHTML=page(false);
+requestAnimationFrame(()=>{const body=document.querySelector(".body"),cur=document.querySelector(".ln.cur");document.getElementById("track").style.transform=`translateY(${body.clientHeight*0.3-cur.offsetTop}px)`});
+</script></body></html>

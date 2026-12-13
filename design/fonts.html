@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>書体の候補</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&family=M+PLUS+2:wght@400;700&family=Outfit:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&family=Red+Hat+Display:wght@400;700&family=Murecho:wght@400;700&family=Literata:opsz,wght@7..72,400;7..72,600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=BIZ+UDPGothic:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Zen+Old+Mincho:wght@400;700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Sans:wght@400;700&family=IBM+Plex+Sans+JP:wght@400;700&family=Lexend:wght@400;700&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:412px;background:#121212;color:#fff;padding:20px 22px 28px;font-family:system-ui}
+h1{font-size:18px;color:#BDBDBD;font-weight:400;margin-bottom:6px}
+.c{padding:18px 0;border-top:1px solid #2e2e2e}
+.no{display:inline-block;background:#FFB12F;color:#333;font-weight:700;font-size:13px;padding:2px 10px;border-radius:10px}
+.nm{font-size:13px;color:#BDBDBD;margin:8px 0 10px;line-height:1.5}
+.big{font-size:30px;line-height:1.2;font-weight:600}
+.ja{font-size:17px;margin-top:6px}
+.para{font-size:16px;line-height:1.7;color:#BDBDBD;margin-top:10px}
+.num{font-size:22px;margin-top:8px;font-variant-numeric:tabular-nums}
+</style></head><body>
+<h1 id="h"></h1><div id="out"></div>
+<script>
+const sets={
+ a:{title:"A リッチ「ジャケットの光」の書体",list:[
+  ["Sora","M PLUS 2","モックアップに当てた組。幾何学的で明るい欧文と、すっきりした和文。光る画面に負けない"],
+  ["Outfit","Zen Kaku Gothic New","細身で現代的。行を大きくしても重くならない"],
+  ["Red Hat Display","Murecho","少し柔らかい。夜に長く眺めても疲れにくい"]]},
+ b:{title:"B 標準「日本盤の帯」の書体",list:[
+  ["Literata","Zen Kaku Gothic New","モックアップに当てた組。電子書籍用の読みやすいセリフで、対訳の読み物らしさ"],
+  ["Newsreader","BIZ UDPGothic","雑誌の本文のような欧文と、読み間違えにくい和文"],
+  ["Source Serif 4","Zen Old Mincho","訳も明朝にして、ブックレットの紙面に寄せる"]]},
+ c:{title:"C シンプル「譜面台」の書体",list:[
+  ["Atkinson Hyperlegible","BIZ UDPGothic","モックアップに当てた組。離れて見ても字形を見分けやすいことを最優先"],
+  ["IBM Plex Sans","IBM Plex Sans JP","欧文と和文が同じ設計で、行の高さがそろう"],
+  ["Lexend","Zen Maru Gothic","字間が広く読みやすい。少しやわらかい印象"]]}
+};
+const s=sets[new URLSearchParams(location.search).get("d")||"a"];
+document.getElementById("h").textContent=s.title;
+document.getElementById("out").innerHTML=s.list.map(([en,ja,why],i)=>`<div class="c"><span class="no">書体 ${i+1}</span><div class="nm">歌詞：${en}／訳と画面：${ja}<br>${why}</div>
+<div class="big" style="font-family:'${en}'">Paper moons over Lisbon</div>
+<div class="ja" style="font-family:'${ja}'">リスボンの上に紙の月</div>
+<div class="para" style="font-family:'${en}'">hanging on a thread of blue, I would cut them down tomorrow if they didn't look like you</div>
+<div class="para" style="font-family:'${ja}'">時刻つきの歌詞が見つかりました。訳は端末の中で作っています。</div>
+<div class="num" style="font-family:'${en}'">1:03 / 3:34</div></div>`).join("");
+</script></body></html>

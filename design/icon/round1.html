@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>アイコン案</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+2:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:900px;font-family:"M PLUS 2",sans-serif;background:#fff;color:#333;padding:28px}
+h2{font-size:20px;margin:0 0 10px}
+.row{display:flex;gap:28px;margin-bottom:26px}
+.col{flex:1}
+.big{display:flex;gap:16px;align-items:end}
+.big svg{width:160px;height:160px}
+.lbl{font-size:14px;color:#616161;margin-top:6px;line-height:1.5}
+.wall{display:flex;gap:14px;padding:16px;border-radius:12px;align-items:center;margin-top:10px}
+.wall.light{background:#dfe6ea}.wall.dark{background:#1d2228}
+.wall svg,.wall .fake{width:96px;height:96px}
+.wall.s svg,.wall.s .fake{width:48px;height:48px}
+.fake{border-radius:50%}
+</style></head><body>
+<div id="out"></div>
+<script>
+const mask=(inner,id)=>`<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="c${id}"><circle cx="54" cy="54" r="54"/></clipPath></defs><g clip-path="url(#c${id})">${inner}</g></svg>`;
+const icons={
+ A:{name:"A 今の行",desc:"黒地に歌詞の 3 行。真ん中の今の行だけ金で太い。画面の主な仕事（今の行が分かる）をそのまま図にした",svg:id=>mask(`<rect width="108" height="108" fill="#121212"/><rect x="30" y="36" width="40" height="6" rx="3" fill="#BDBDBD"/><rect x="30" y="50" width="50" height="10" rx="5" fill="#FFB12F"/><rect x="30" y="68" width="34" height="6" rx="3" fill="#BDBDBD"/>`,id)},
+ B:{name:"B 帯と音符",desc:"金の地に黒の八分音符。音符の旗が歌詞の行になって右へ伸びる。日本盤の帯の金を地に使う",svg:id=>mask(`<rect width="108" height="108" fill="#FFB12F"/><circle cx="44" cy="70" r="9" fill="#121212"/><rect x="50" y="34" width="5" height="37" fill="#121212"/><rect x="50" y="34" width="26" height="6" rx="3" fill="#121212"/><rect x="60" y="46" width="16" height="5" rx="2.5" fill="#121212"/>`,id)},
+ C:{name:"C 下線の引用符",desc:"黒地に白の引用符と金の下線。「言葉を引く」と、C 案の蛍光ペンの下線を組み合わせた",svg:id=>mask(`<rect width="108" height="108" fill="#121212"/><path d="M34 40h14v14c0 9-5 15-13 17l-2-5c5-2 7-5 7-9h-6zM58 40h14v14c0 9-5 15-13 17l-2-5c5-2 7-5 7-9h-6z" fill="#FFFFFF"/><rect x="32" y="74" width="44" height="6" rx="3" fill="#FFB12F"/>`,id)}
+};
+const fakes=["#e5533d","#3b7ddd","#4caf50","#9c27b0"];
+let n=0,html="";
+for(const [k,ic] of Object.entries(icons)){
+ const w=(cls)=>`<div class="wall ${cls}">${fakes.slice(0,2).map(c=>`<div class="fake" style="background:${c}"></div>`).join("")}${ic.svg(n++)}${fakes.slice(2).map(c=>`<div class="fake" style="background:${c}"></div>`).join("")}</div>`;
+ html+=`<div class="row"><div class="col" style="flex:0 0 200px"><h2>${ic.name}</h2><div class="big">${ic.svg(n++)}</div><div class="lbl">${ic.desc}</div></div><div class="col"><div class="lbl">48 dp 相当（ライト・ダークの壁紙）</div>${w("light")}${w("dark")}<div class="lbl">24 dp 相当</div>${w("light s")}${w("dark s")}</div></div>`;
+}
+document.getElementById("out").innerHTML=html;
+</script></body></html>

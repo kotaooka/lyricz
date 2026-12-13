@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A リッチ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fontlink" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&family=M+PLUS+2:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="../data.js"></script><script src="../common.js"></script>
+<style>
+:root{--ground:#121212;--face:#242424;--ink:#FFFFFF;--sub:#BDBDBD;--gold:#FFB12F;--on-gold:#333333;--veil:rgba(18,18,18,.55);--glass:rgba(36,36,36,.55);--line:rgba(255,255,255,.12);--artop:.55;
+--lyric:"Sora",system-ui,sans-serif;--ui:"M PLUS 2",system-ui,sans-serif}
+[data-theme=light]{--ground:#FFFFFF;--face:#F2F2F2;--ink:#333333;--sub:#616161;--veil:rgba(255,255,255,.72);--glass:rgba(255,255,255,.6);--line:rgba(0,0,0,.08);--artop:.6}
+*{box-sizing:border-box;margin:0}
+html,body{width:412px;height:915px;overflow:hidden;background:var(--ground)}
+.app{position:relative;width:412px;height:915px;overflow:hidden;color:var(--ink);font-family:var(--ui)}
+.bg{position:absolute;inset:-80px;background:center/cover;filter:blur(70px) saturate(1.3);opacity:var(--artop)}
+.veil{position:absolute;inset:0;background:var(--veil)}
+.head{position:absolute;top:0;left:0;right:0;padding:44px 20px 14px;display:flex;gap:14px;align-items:center;background:var(--glass);backdrop-filter:blur(24px);border-bottom:1px solid var(--line);z-index:3}
+.head img{width:52px;height:52px;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.head .t{font-family:var(--lyric);font-weight:600;font-size:17px;line-height:1.25}
+.head .a{font-size:14px;color:var(--sub)}
+.head .gear{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;color:var(--sub);font-size:22px}
+.stage{position:absolute;top:110px;bottom:150px;left:0;right:0;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 14%,#000 80%,transparent)}
+.track{position:absolute;left:0;right:0;padding:0 28px;transition:transform 450ms cubic-bezier(.05,.7,.1,1)}
+.ln{padding:10px 0 10px 16px;border-left:4px solid transparent;transition:all 450ms cubic-bezier(.2,0,0,1);transform-origin:left center}
+.ln .en{font-family:var(--lyric);font-size:20px;line-height:1.35;color:var(--sub)}
+.ln .ja{font-size:13px;line-height:1.5;color:var(--sub);opacity:.8;margin-top:2px}
+.ln.d1{opacity:.75}.ln.d2{opacity:.5;filter:blur(.6px)}.ln.d3{opacity:.3;filter:blur(1.4px)}
+.ln.cur{border-left-color:var(--gold);box-shadow:-10px 0 24px -12px var(--gold)}
+.ln.cur .en{font-size:30px;font-weight:600;color:var(--ink);line-height:1.25}
+.ln.cur .ja{font-size:17px;color:var(--ink);opacity:1;margin-top:6px}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:16px 20px 30px;background:var(--glass);backdrop-filter:blur(24px);border-top:1px solid var(--line);z-index:3}
+.bar{height:4px;border-radius:2px;background:var(--line);position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.times{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:10px;margin-top:12px}
+.chip{height:44px;padding:0 18px;border-radius:22px;display:flex;align-items:center;font-size:15px;font-weight:500;background:var(--face);color:var(--ink);border:1px solid var(--line)}
+.chip.on{background:var(--gold);color:var(--on-gold);border-color:transparent}
+.chip.search{margin-left:auto}
+/* sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;height:540px;border-radius:28px 28px 0 0;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.4)}
+.sheet .bg{inset:-60px}
+.sheet .veil{background:var(--glass);backdrop-filter:blur(30px)}
+.handle{position:absolute;top:10px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--sub);opacity:.6;z-index:4}
+.sheet .head{position:absolute;padding:26px 20px 12px;background:none;backdrop-filter:none}
+.sheet .stage{top:96px;bottom:120px}
+.sheet .foot{padding:12px 20px 26px;background:none;backdrop-filter:none;border-top:none}
+</style></head><body>
+<div class="app" id="app"></div>
+<script>
+const T=DATA.track;
+function lyrics(){return `<div class="stage"><div class="track" id="track">${DATA.lines.map((l,i)=>`<div class="ln" data-i="${i}"><div class="en">${l.en}</div><div class="ja">${l.ja}</div></div>`).join("")}</div></div>`}
+function head(){return `<div class="head"><img src="${ART_URL}" alt=""><div><div class="t">${T.title}</div><div class="a">${T.artist}</div></div><div class="gear" aria-label="設定">⚙</div></div>`}
+function foot(){return `<div class="foot"><div class="bar"><i style="width:${T.position/T.duration*100}%"></i></div><div class="times"><span>${fmt(T.position)}</span><span>${fmt(T.duration)}</span></div><div class="chips"><div class="chip on">訳</div><div class="chip on">同期</div><div class="chip search">ブラウザで探す</div></div></div>`}
+const app=document.getElementById("app");
+if(SCREEN==="sheet"){
+  document.head.insertAdjacentHTML("beforeend",`<style>${BEHIND_CSS}</style>`);
+  app.innerHTML=playerBehind()+`<div class="scrim"></div><div class="sheet"><div class="bg" style="background-image:url('${ART_URL}')"></div><div class="veil"></div><div class="handle"></div>${head()}${lyrics()}${foot()}</div>`;
+}else{
+  app.innerHTML=`<div class="bg" style="background-image:url('${ART_URL}')"></div><div class="veil"></div>${head()}${lyrics()}${foot()}`;
+}
+function setCur(c){
+  const lns=[...document.querySelectorAll(".ln")];
+  lns.forEach((el,i)=>{const d=Math.abs(i-c);el.className="ln "+(d===0?"cur":"d"+Math.min(d,3))});
+  const stage=document.querySelector(".stage"),cur=lns[c];
+  requestAnimationFrame(()=>{document.getElementById("track").style.transform=`translateY(${stage.clientHeight*0.36-cur.offsetTop}px)`});
+}
+setCur(DATA.current);
+if(Q.get("play")){let c=DATA.current-2;setCur(c);setInterval(()=>{c=(c+1)%DATA.lines.length;setCur(c)},1600)}
+if(Q.get("font")){document.documentElement.style.setProperty("--lyric",Q.get("font"));}
+</script></body></html>

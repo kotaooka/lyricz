@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C シンプル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<script src="../data.js"></script><script src="../common.js"></script>
+<style>
+:root{--ground:#121212;--ink:#FFFFFF;--sub:#BDBDBD;--gold:#FFB12F;
+--lyric:"Atkinson Hyperlegible",system-ui,sans-serif;--ui:"BIZ UDPGothic",system-ui,sans-serif}
+[data-theme=light]{--ground:#FFFFFF;--ink:#333333;--sub:#616161}
+*{box-sizing:border-box;margin:0}
+html,body{width:412px;height:915px;overflow:hidden;background:var(--ground)}
+.app{position:relative;width:412px;height:915px;overflow:hidden;background:var(--ground);color:var(--ink);font-family:var(--ui)}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;padding:0 32px}
+.head{padding-top:48px;display:flex;align-items:baseline;gap:12px}
+.head .t{font-family:var(--lyric);font-weight:700;font-size:16px}
+.head .a{font-size:14px;color:var(--sub);margin-top:2px}
+.head .time{margin-left:auto;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.body{flex:1;position:relative;overflow:hidden}
+.near{font-family:var(--lyric);font-size:18px;line-height:1.5;color:var(--sub);margin-top:14px}
+.now{margin:40px 0 36px}
+.now .en{font-family:var(--lyric);font-weight:700;font-size:40px;line-height:1.2;letter-spacing:-.01em}
+.now .en span{background:linear-gradient(transparent 72%,var(--gold) 72%,var(--gold) 92%,transparent 92%)}
+.now .ja{font-size:19px;line-height:1.6;margin-top:16px}
+.foot{display:flex;gap:28px;padding:16px 0 32px}
+.lk{height:44px;display:flex;align-items:center;font-size:16px;color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px;text-decoration-color:var(--gold)}
+.gear{margin-left:auto;font-size:22px;color:var(--sub);height:44px;display:flex;align-items:center}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:540px;background:var(--ground);border-top:2px solid var(--gold)}
+.sheet .head{padding-top:28px}
+.sheet .now{margin:24px 0 20px}.sheet .now .en{font-size:34px}
+</style></head><body>
+<div class="app" id="app"></div>
+<script>
+const T=DATA.track,c=DATA.current,L=DATA.lines;
+function page(compact){
+ const prev=compact?[L[c-1]]:[L[c-2],L[c-1]],next=compact?[L[c+1]]:[L[c+1],L[c+2],L[c+3]];
+ return `<div class="page"><div class="head"><div><div class="t">${T.title}</div><div class="a">${T.artist}</div></div><div class="time">${fmt(T.position)}</div></div>
+ <div class="body" style="padding-top:${compact?16:56}px">${prev.map(l=>`<div class="near">${l.en}</div>`).join("")}
+ <div class="now"><div class="en"><span>${L[c].en}</span></div><div class="ja">${L[c].ja}</div></div>
+ ${next.map(l=>`<div class="near">${l.en}</div>`).join("")}</div>
+ <div class="foot"><div class="lk">訳を全行に出す</div><div class="lk">ブラウザで探す</div><div class="gear" aria-label="設定">⚙</div></div></div>`}
+const app=document.getElementById("app");
+if(SCREEN==="sheet"){document.head.insertAdjacentHTML("beforeend",`<style>${BEHIND_CSS}</style>`);app.innerHTML=playerBehind()+`<div class="scrim"></div><div class="sheet">${page(true)}</div>`}
+else app.innerHTML=page(false);
+</script></body></html>

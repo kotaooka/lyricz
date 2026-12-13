@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>アイコン案</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+2:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:900px;font-family:"M PLUS 2",sans-serif;background:#fff;color:#333;padding:28px}
+h2{font-size:20px;margin:0 0 10px}
+.row{display:flex;gap:28px;margin-bottom:26px}
+.col{flex:1}
+.big{display:flex;gap:16px;align-items:end}
+.big svg{width:160px;height:160px}
+.lbl{font-size:14px;color:#616161;margin-top:6px;line-height:1.5}
+.wall{display:flex;gap:14px;padding:16px;border-radius:12px;align-items:center;margin-top:10px}
+.wall.light{background:#dfe6ea}.wall.dark{background:#1d2228}
+.wall svg,.wall .fake{width:96px;height:96px}
+.wall.s svg,.wall.s .fake{width:48px;height:48px}
+.fake{border-radius:50%}
+</style></head><body>
+<div id="out"></div>
+<script>
+const mask=(inner,id)=>`<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="c${id}"><circle cx="54" cy="54" r="54"/></clipPath></defs><g clip-path="url(#c${id})">${inner}</g></svg>`;
+const icons={
+ D:{name:"D 音符と行",desc:"左に白の八分音符、右に歌詞の 3 行（今の行だけ金）。「曲＋歌詞」を左右に並べた、いちばん直接的な案",svg:id=>mask(`<rect width="108" height="108" fill="#121212"/><circle cx="34" cy="66" r="8" fill="#FFFFFF"/><rect x="39" y="34" width="4.5" height="33" fill="#FFFFFF"/><path d="M43.5 34 q10 4 8 15 q-1-7-8-8z" fill="#FFFFFF"/><rect x="56" y="40" width="22" height="5" rx="2.5" fill="#BDBDBD"/><rect x="56" y="51" width="26" height="8" rx="4" fill="#FFB12F"/><rect x="56" y="65" width="18" height="5" rx="2.5" fill="#BDBDBD"/>`,id)},
+ E:{name:"E 歌詞カード",desc:"白い紙（歌詞カード）に行が並び、今の行が金。右上の角に黒の音符。紙と音符で「歌詞を読む」",svg:id=>mask(`<rect width="108" height="108" fill="#121212"/><rect x="30" y="26" width="48" height="58" rx="5" fill="#FFFFFF"/><rect x="37" y="46" width="28" height="4" rx="2" fill="#9E9E9E"/><rect x="37" y="55" width="34" height="7" rx="3.5" fill="#FFB12F"/><rect x="37" y="67" width="24" height="4" rx="2" fill="#9E9E9E"/><circle cx="62" cy="39" r="4" fill="#121212"/><rect x="64.5" y="28" width="2.5" height="11" fill="#121212"/><rect x="64.5" y="28" width="7" height="2.5" fill="#121212"/>`,id)},
+ F:{name:"F マイクと行",desc:"金のマイクの右に、歌声のように歌詞の行が流れ出る。「歌う言葉」を表す",svg:id=>mask(`<rect width="108" height="108" fill="#121212"/><rect x="28" y="30" width="16" height="28" rx="8" fill="#FFB12F"/><path d="M24 50 a12 12 0 0 0 24 0" fill="none" stroke="#FFB12F" stroke-width="3.5" stroke-linecap="round"/><rect x="34.2" y="62" width="3.5" height="10" fill="#FFB12F"/><rect x="28" y="72" width="16" height="3.5" rx="1.75" fill="#FFB12F"/><rect x="54" y="36" width="24" height="5" rx="2.5" fill="#FFFFFF"/><rect x="54" y="48" width="30" height="5" rx="2.5" fill="#FFFFFF"/><rect x="54" y="60" width="20" height="5" rx="2.5" fill="#BDBDBD"/>`,id)}
+};
+const fakes=["#e5533d","#3b7ddd","#4caf50","#9c27b0"];
+let n=0,html="";
+for(const [k,ic] of Object.entries(icons)){
+ const w=(cls)=>`<div class="wall ${cls}">${fakes.slice(0,2).map(c=>`<div class="fake" style="background:${c}"></div>`).join("")}${ic.svg(n++)}${fakes.slice(2).map(c=>`<div class="fake" style="background:${c}"></div>`).join("")}</div>`;
+ html+=`<div class="row"><div class="col" style="flex:0 0 200px"><h2>${ic.name}</h2><div class="big">${ic.svg(n++)}</div><div class="lbl">${ic.desc}</div></div><div class="col"><div class="lbl">48 dp 相当（ライト・ダークの壁紙）</div>${w("light")}${w("dark")}<div class="lbl">24 dp 相当</div>${w("light s")}${w("dark s")}</div></div>`;
+}
+document.getElementById("out").innerHTML=html;
+</script></body></html>
