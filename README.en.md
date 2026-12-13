@@ -1,0 +1,74 @@
+<div align="center">
+
+<img src="docs/icon.png" width="112" alt="">
+
+<h1>Lyricz</h1>
+
+<p><b>An Android app that shows the lyrics of the song playing in Qobuz, in time with the music.</b><br>
+It can add translations made on your device, line by line. Lyricz is not an official Qobuz app.</p>
+
+<p><a href="README.md">日本語</a></p>
+
+<p>
+<a href="https://github.com/kotaooka/lyricz/releases/latest"><img src="https://img.shields.io/github/v/release/kotaooka/lyricz?style=flat&color=FFB12F" alt="Release"></a>
+<img src="https://img.shields.io/badge/Android-9%2B%20APK-FFB12F?style=flat" alt="Android 9+ APK">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/lyricz?style=flat&color=FFB12F" alt="License"></a>
+</p>
+
+</div>
+
+The screenshots in this repository use a made-up song (Paper Moons Over Lisbon / The Harbor Lights).
+
+## Features
+
+- Reads the song playing in Qobuz and finds its lyrics on [LRCLIB](https://lrclib.net). When Qobuz is not playing, it uses the song playing in another music app
+- With time-synced lyrics, the current line is shown large about a third of the way down the screen. Turn off "Sync" to scroll freely
+- "Translate" adds a translation under each line. The language is detected line by line, so K-pop lyrics that mix Korean and English get both kinds of lines translated. Translations are made on your device with Google ML Kit; lyrics are never sent anywhere
+- Play/pause, previous/next song and seeking from the bottom bar
+- The "Lyrics" Quick Settings tile opens a lyrics sheet over the current app. Pull it up a little anywhere to go full screen, or pull it down to close
+- "Search in browser" opens a web search for the song when no lyrics are found
+- The interface is in English and Japanese. If your device (or the app's own language setting) is Japanese, the app shows Japanese and translates into Japanese; otherwise it shows English and translates into English
+
+## Install
+
+Download `lyricz-vX.Y.Z.apk` from [Releases](https://github.com/kotaooka/lyricz/releases/latest). Android 9 or later.
+
+With adb (turn on USB debugging first):
+
+```powershell
+adb install -r lyricz-v1.1.0.apk
+```
+
+## How to use
+
+1. Open Lyricz, tap "Open notification access" and turn on Lyricz. It is used only to read the title, artist and position of the song that is playing
+2. Play a song in Qobuz and the lyrics appear
+3. To use the tile, open Quick Settings, tap edit (the pencil) and add "Lyrics"
+
+## Limitations
+
+- Only songs on LRCLIB have lyrics, and some have no timing
+- If the title or artist is written differently from LRCLIB, the song may not be found
+- Translations are machine translations; metaphors and wordplay can be off
+- The first translation from each language downloads a model of about 30 MB
+- Playback buttons only work for actions the playing app accepts
+
+## What is sent
+
+| What | Where | Why |
+|---|---|---|
+| Title, artist, album and length | LRCLIB (lrclib.net) | To find lyrics. The same song is not asked again until the app closes |
+| Translation model requests | Google (ML Kit) | To download a language model the first time. ML Kit may send usage statistics under Google's terms. Lyrics are not sent |
+| Search words (title, artist) | Your browser (Google Search) | Only when you tap "Search in browser" |
+
+No analytics or crash reports are sent. Only settings are saved.
+
+## License
+
+[MIT](LICENSE). The Sora and M PLUS 2 typefaces are under the SIL Open Font License 1.1; see [docs/licenses.md](docs/licenses.md) with the libraries used.
+
+Qobuz is a trademark of its owner. Lyricz is not affiliated with or endorsed by Qobuz.
+
+## For developers
+
+Build, test and release steps are in [docs/development.md](docs/development.md) (Japanese).
