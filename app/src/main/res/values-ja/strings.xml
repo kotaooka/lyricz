@@ -41,4 +41,15 @@
     <string name="about_body">Qobuz の非公式アプリです。歌詞は LRCLIB（lrclib.net）から取得し、訳は端末の中で Google ML Kit が作ります。</string>
     <string name="licenses_title">ライセンス</string>
     <string name="licenses_body">Sora・M PLUS 2（SIL Open Font License 1.1）、使っているライブラリの一覧</string>
+    <string name="check_update">更新を確かめる</string>
+    <string name="check_update_body">GitHub に最新の版を聞きます</string>
+    <string name="update_checking">確かめています…</string>
+    <string name="update_latest">最新の版です</string>
+    <string name="update_available_open">v%1$s が出ています。押すとダウンロードのページを開きます</string>
+    <string name="update_failed">確かめられませんでした。押すとやり直します</string>
+    <string name="auto_update_check">更新を自動で確かめる</string>
+    <string name="auto_update_check_body">アプリを開いたときに 1 日 1 回確かめます</string>
+    <string name="update_available">v%1$s が出ています</string>
+    <string name="update_open">ダウンロード</string>
+    <string name="update_dismiss">閉じる</string>
 </resources>

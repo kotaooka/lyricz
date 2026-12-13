@@ -42,4 +42,15 @@
     <string name="about_body">An unofficial companion for Qobuz. Lyrics come from LRCLIB (lrclib.net), and translations are made on your device by Google ML Kit.</string>
     <string name="licenses_title">Licenses</string>
     <string name="licenses_body">Sora and M PLUS 2 (SIL Open Font License 1.1), and the libraries this app uses</string>
+    <string name="check_update">Check for updates</string>
+    <string name="check_update_body">Asks GitHub for the latest version</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_latest">You have the latest version</string>
+    <string name="update_available_open">v%1$s is available. Tap to open the download page</string>
+    <string name="update_failed">Couldn\'t check. Tap to try again</string>
+    <string name="auto_update_check">Check for updates automatically</string>
+    <string name="auto_update_check_body">Checks once a day when you open the app</string>
+    <string name="update_available">v%1$s is available</string>
+    <string name="update_open">Download</string>
+    <string name="update_dismiss">Hide</string>
 </resources>

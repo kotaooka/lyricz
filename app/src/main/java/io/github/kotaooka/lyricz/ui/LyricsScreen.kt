@@ -104,6 +104,7 @@ fun LyricsScreen(
     onOpenSettings: () -> Unit,
     onControl: (PlayerCommand) -> Unit = {},
     onSeek: (Float) -> Unit = {},
+    banner: (@Composable () -> Unit)? = null,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -112,6 +113,7 @@ fun LyricsScreen(
         Backdrop(track?.artwork)
         Column(Modifier.fillMaxSize()) {
             TrackBar(track, onOpenSettings, compact)
+            banner?.invoke()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.screen) {
                     Screen.Idle -> Message(stringResource(R.string.idle_title), stringResource(R.string.idle_body))

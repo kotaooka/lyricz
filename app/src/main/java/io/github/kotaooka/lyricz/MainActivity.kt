@@ -1,5 +1,7 @@
 package io.github.kotaooka.lyricz
 
+import io.github.kotaooka.lyricz.update.UpdateState
+import io.github.kotaooka.lyricz.ui.UpdateBanner
 import io.github.kotaooka.lyricz.translate.TranslationTarget
 import android.content.Intent
 import android.os.Bundle
@@ -48,6 +50,12 @@ class MainActivity : ComponentActivity() {
                         settingsRequested.value = false
                     }
                 }
+                val update by app.updates.state.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) {
+                    val saved = app.settings.load()
+                    app.updates.autoCheck(saved.autoUpdateCheck, saved.lastUpdateCheck, app.settings::setLastUpdateCheck)
+                }
+                val banner = (update as? UpdateState.Available)?.release?.takeIf { it.version != settings.dismissedUpdate }
                 KeepScreenOn(settings.keepScreenOn && state.screen == Screen.Track && !showSettings)
                 when {
                     showSettings -> {
@@ -58,6 +66,9 @@ class MainActivity : ComponentActivity() {
                             onBack = { showSettings = false },
                             onKeepScreenOn = { app.appScope.launch { app.settings.setKeepScreenOn(it) } },
                             onTranslateByDefault = { app.appScope.launch { app.settings.setTranslateByDefault(it) } },
+                            update = update,
+                            onAutoUpdateCheck = { app.appScope.launch { app.settings.setAutoUpdateCheck(it) } },
+                            onCheckUpdate = { app.appScope.launch { app.updates.check(app.settings::setLastUpdateCheck) } },
                             onDeleteModels = {
                                 app.appScope.launch { app.translationEngine.deleteModels() }
                                 Toast.makeText(this, R.string.models_deleted, Toast.LENGTH_SHORT).show()
@@ -73,6 +84,14 @@ class MainActivity : ComponentActivity() {
                         onControl = vm::control,
                         onSeek = vm::seekTo,
                         onOpenSettings = { showSettings = true },
+                        banner = banner?.let { release ->
+                            {
+                                UpdateBanner(
+                                    release = release,
+                                    onDismiss = { app.appScope.launch { app.settings.setDismissedUpdate(release.version) } },
+                                )
+                            }
+                        },
                     )
                 }
             }

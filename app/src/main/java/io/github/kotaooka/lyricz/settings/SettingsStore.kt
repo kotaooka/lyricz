@@ -3,6 +3,9 @@ package io.github.kotaooka.lyricz.settings
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.flow.first
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -13,15 +16,34 @@ import kotlinx.coroutines.flow.stateIn
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
-data class Settings(val keepScreenOn: Boolean = true, val translateByDefault: Boolean = false)
+data class Settings(
+    val keepScreenOn: Boolean = true,
+    val translateByDefault: Boolean = false,
+    val autoUpdateCheck: Boolean = true,
+    val lastUpdateCheck: Long = 0,
+    val dismissedUpdate: String? = null,
+)
 
 class SettingsStore(private val context: Context, scope: CoroutineScope) {
     private val keepScreenOnKey = booleanPreferencesKey("keep_screen_on")
     private val translateKey = booleanPreferencesKey("translate_by_default")
+    private val autoUpdateKey = booleanPreferencesKey("auto_update_check")
+    private val lastUpdateKey = longPreferencesKey("last_update_check")
+    private val dismissedUpdateKey = stringPreferencesKey("dismissed_update")
 
     val settings: StateFlow<Settings> = context.dataStore.data
-        .map { Settings(keepScreenOn = it[keepScreenOnKey] ?: true, translateByDefault = it[translateKey] ?: false) }
+        .map(::toSettings)
         .stateIn(scope, SharingStarted.Eagerly, Settings())
+
+    private fun toSettings(prefs: androidx.datastore.preferences.core.Preferences) = Settings(
+        keepScreenOn = prefs[keepScreenOnKey] ?: true,
+        translateByDefault = prefs[translateKey] ?: false,
+        autoUpdateCheck = prefs[autoUpdateKey] ?: true,
+        lastUpdateCheck = prefs[lastUpdateKey] ?: 0,
+        dismissedUpdate = prefs[dismissedUpdateKey],
+    )
+
+    suspend fun load(): Settings = toSettings(context.dataStore.data.first())
 
     val translateByDefault: Flow<Boolean> = context.dataStore.data
         .map { it[translateKey] ?: false }
@@ -32,5 +54,17 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) {
 
     suspend fun setTranslateByDefault(value: Boolean) {
         context.dataStore.edit { it[translateKey] = value }
+    }
+
+    suspend fun setAutoUpdateCheck(value: Boolean) {
+        context.dataStore.edit { it[autoUpdateKey] = value }
+    }
+
+    suspend fun setLastUpdateCheck(value: Long) {
+        context.dataStore.edit { it[lastUpdateKey] = value }
+    }
+
+    suspend fun setDismissedUpdate(version: String) {
+        context.dataStore.edit { it[dismissedUpdateKey] = version }
     }
 }
