@@ -26,6 +26,7 @@ It can translate lyrics on your device. Lyricz is not an official Qobuz app.</p>
 <img src="docs/screenshots/en-korean.png" width="200" alt="English interface with Korean and English lyrics, each Korean line translated into English">
 <img src="docs/screenshots/light-synced.png" width="200" alt="Light theme lyrics screen with the current line marked in gold">
 <img src="docs/screenshots/light-sheet.png" width="200" alt="The lyrics sheet opened from the Quick Settings tile">
+<img src="docs/screenshots/floating.png" width="200" alt="The floating window over the home screen, with the current line, its translation and the next line">
 </p>
 
 </div>
@@ -37,9 +38,10 @@ The screenshots in this repository use made-up songs (such as Second-Day Curry /
 
 - Shows lyrics from [LRCLIB](https://lrclib.net) for the song that is playing. If Qobuz is playing, Lyricz uses that song; otherwise it uses the song in another music app
 - With time-synced lyrics, the current line moves with the music. Tap a line to jump to it
-- "Translate" adds a translation under each line. Google ML Kit translates on your device, and the lyrics are never sent anywhere. The language is detected for each line, so lyrics that mix Korean and English get both translated
+- "Translate" adds a translation under each line. Google ML Kit translates on your device, and the lyrics are never sent anywhere. The language is detected for each line, so lyrics that mix languages, such as Korean and English or English and Spanish, get both translated
 - If the timing is off, use "︙" > "Adjust timing" to shift it in 0.5 s steps. If the wrong lyrics appear or none are found, use "︙" > "Find other lyrics" to search LRCLIB and pick a result. Both are saved for each song
 - Lyrics that have been shown once are saved on your device and appear without a connection next time
+- Long-press a line to copy it, or use "︙" > "Copy lyrics" to copy all of them. Translations are included when they are shown
 - The "Lyrics" Quick Settings tile opens a lyrics sheet over the app you're in. Pull it up a little for full screen, or down to close
 - "︙" > "Show in floating window" floats the current and next lines over other apps. Drag it to move it, tap it to open Lyricz, and tap × to close it
 - Lines in Hangul get a romanized reading underneath (Revised Romanization of Korean; can be turned off in settings)
@@ -71,7 +73,7 @@ adb install -r lyricz-vX.Y.Z.apk
 1. Open Lyricz, tap "Open notification access" and turn on Lyricz. It is used only to read the title, artist and position of the song that is playing
 2. Play a song in your music app and the lyrics appear
 3. To use the tile, open Quick Settings, tap edit (the pencil) and add "Lyrics"
-4. The first time you open the floating window, the "Display over other apps" setting opens. Turn on Lyricz, go back and tap "Show in floating window" again. The floating window mirrors the app and the sheet, so turning on translation or adjusting timing in the app also applies to it
+4. The first time you open the floating window, a short guide appears. Tap "Open settings", choose Lyricz in the list, turn on "Allow display over other apps" and go back; the floating window opens. On Android 13 and later, Lyricz then asks once for permission to show notifications (with it you can close the floating window from the notification; without it the floating window still works). The floating window mirrors the app and the sheet, so turning on translation or adjusting timing in the app also applies to it
 
 - The bottom bar has play/pause, previous/next and seeking (tap or drag the bar). Turn off "Sync" to scroll the lyrics yourself
 - When no lyrics are found, you can also use "Search in browser" (a web search for the title and artist)
@@ -83,6 +85,7 @@ adb install -r lyricz-vX.Y.Z.apk
 - Only songs on LRCLIB have lyrics, and some have no timing
 - If the title or artist is written differently from LRCLIB, the song may not be found. Lyricz retries without notes such as brackets, "- Remaster" and "feat."; if that fails, use "Find other lyrics"
 - Translations are machine translations; metaphors and wordplay can be off
+- Each line is checked for its own language only if it has three or more words. Shorter lines are treated as the language of the whole song, so in mixed lyrics their translation can be off
 - The first translation from each language downloads a model of about 30 MB
 - Play/pause and previous/next are sent as media buttons. Qobuz does not accept seeking from other apps, so tapping the bar or a line does not seek in Qobuz (Lyricz tells you once and then shows the bar as position only. Lyricz remembers such apps and turns seeking off from the start next time)
 - While the floating window is open, Lyricz appears under Android's "Active apps" (and in notifications on phones where notifications are allowed)
