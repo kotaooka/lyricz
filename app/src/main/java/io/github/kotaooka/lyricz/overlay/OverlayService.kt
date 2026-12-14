@@ -13,7 +13,6 @@ import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -162,19 +161,15 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running.asStateFlow()
 
-        fun toggle(context: Context) {
-            if (_running.value) {
-                context.startService(Intent(context, OverlayService::class.java).setAction(ACTION_STOP))
-                return
-            }
-            if (!Settings.canDrawOverlays(context)) {
-                Toast.makeText(context, R.string.floating_permission, Toast.LENGTH_LONG).show()
-                context.startActivity(
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-                return
-            }
+        fun stop(context: Context) {
+            context.startService(Intent(context, OverlayService::class.java).setAction(ACTION_STOP))
+        }
+
+        fun permissionIntent(context: Context): Intent =
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+
+        fun start(context: Context) {
+            if (!Settings.canDrawOverlays(context)) return
             if (Build.VERSION.SDK_INT >= 26) {
                 context.startForegroundService(Intent(context, OverlayService::class.java))
             } else {

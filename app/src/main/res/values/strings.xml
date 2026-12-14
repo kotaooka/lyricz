@@ -104,7 +104,14 @@
     <string name="floating_channel">Floating window</string>
     <string name="floating_notification">Showing lyrics in a floating window</string>
     <string name="floating_close">Close</string>
-    <string name="floating_permission">Allow "Display over other apps"</string>
+    <string name="floating_guide_title">Set up the floating window</string>
+    <string name="floating_guide_body">The floating window shows lyrics over other apps, so it needs the "Display over other apps" permission.</string>
+    <string name="floating_guide_step1">On the next screen, choose Lyricz in the list</string>
+    <string name="floating_guide_step2">Turn on "Allow display over other apps"</string>
+    <string name="floating_guide_step3">Go back, and the floating window opens</string>
+    <string name="floating_guide_switch">Allow display over other apps</string>
+    <string name="floating_guide_open">Open settings</string>
+    <string name="floating_guide_cancel">Not now</string>
     <string name="floating_idle">Waiting for a song to play</string>
     <string name="floating_no_timing">These lyrics have no timing. Tap to read them in the app</string>
     <string name="floating_failed">Couldn\'t get the lyrics</string>
