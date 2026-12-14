@@ -69,16 +69,18 @@ class LrclibClient(
     }
 
     private suspend fun search(query: TrackQuery): LyricsResult {
+        val titleOnly = query.artist.isBlank()
         val url = baseUrl.newBuilder()
             .addPathSegments("api/search")
             .addQueryParameter("track_name", query.title)
-            .addQueryParameter("artist_name", query.artist)
+            .apply { if (!titleOnly) addQueryParameter("artist_name", query.artist) }
             .build()
         return when (val got = send(url)) {
             is Reply.Ok -> {
                 val records = runCatching { json.decodeFromString<List<Record>>(got.body) }.getOrDefault(emptyList())
                 val wanted = query.durationMs?.let { it / 1000.0 }
                 records
+                    .filter { !titleOnly || it.duration != null }
                     .filter { wanted == null || it.duration == null || abs(it.duration - wanted) <= 2.0 }
                     .firstNotNullOfOrNull { it.toLyrics() }
                     ?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound

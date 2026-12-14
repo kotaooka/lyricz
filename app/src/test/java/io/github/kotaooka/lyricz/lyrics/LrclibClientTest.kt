@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class LrclibClientTest {
     private lateinit var server: MockWebServer
@@ -104,6 +105,28 @@ class LrclibClientTest {
         assertEquals("Paper Moons Over Lisbon", search.queryParameter("track_name"))
         assertEquals("The Harbor Lights", search.queryParameter("artist_name"))
         assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("near"))), result)
+    }
+
+    @Test
+    fun `アーティストがカタカナで見つからなければ曲名だけで探し長さの合うものを使う`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[]"))
+        server.enqueue(json("[${record(plain = "far", duration = 230.0)},${record(plain = "near", duration = 213.0)}]"))
+        val result = client.fetch(query.copy(artist = "ハーバー・ライツ"))
+        server.takeRequest()
+        assertEquals("ハーバー・ライツ", server.takeRequest().url.queryParameter("artist_name"))
+        val titleOnly = server.takeRequest(1, TimeUnit.SECONDS)!!.url
+        assertEquals("Paper Moons Over Lisbon", titleOnly.queryParameter("track_name"))
+        assertEquals(null, titleOnly.queryParameter("artist_name"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("near"))), result)
+    }
+
+    @Test
+    fun `曲名だけで探したときは長さの分からない記録を使わない`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[]"))
+        server.enqueue(json("""[${record(plain = "far", duration = 230.0).replace("\"duration\":230.0", "\"duration\":null")}]"""))
+        assertEquals(LyricsResult.NotFound, client.fetch(query.copy(artist = "ハーバー・ライツ")))
     }
 
     @Test
