@@ -45,6 +45,7 @@ class DebugPlayerActivity : Activity() {
             addButton("時刻なしの架空の曲") { switchTo(DemoSong.PLAIN_TITLE) }
             addButton("見つからない架空の曲") { switchTo(DemoSong.MISSING_TITLE) }
             addButton("韓国語と英語の架空の曲") { switchTo(DemoSong.MIXED_TITLE) }
+            addButton("英語とスペイン語の架空の曲") { switchTo(DemoSong.SPANISH_TITLE) }
             addButton("再生／一時停止") { togglePlay() }
             addButton("10 秒進める") { seekBy(10_000) }
             addButton("最初へ") { seekTo(0) }
