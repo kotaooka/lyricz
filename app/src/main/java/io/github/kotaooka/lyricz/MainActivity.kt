@@ -1,5 +1,6 @@
 package io.github.kotaooka.lyricz
 
+import io.github.kotaooka.lyricz.tile.LyricsTileService
 import io.github.kotaooka.lyricz.update.UpdateState
 import io.github.kotaooka.lyricz.ui.UpdateBanner
 import io.github.kotaooka.lyricz.translate.TranslationTarget
@@ -85,6 +86,12 @@ class MainActivity : ComponentActivity() {
                             onClearSeekBlocked = { app.appScope.launch { app.settings.clearSeekBlocked() } },
                             onTextSize = { app.appScope.launch { app.settings.setTextSize(it) } },
                             onRomanize = { app.appScope.launch { app.settings.setRomanize(it) } },
+                            onTileFloating = {
+                                app.appScope.launch {
+                                    app.settings.setTileOpensFloating(it)
+                                    LyricsTileService.refresh(app)
+                                }
+                            },
                             onExport = { uri -> app.appScope.launch { app.showBackupOutcome(app.backups.export(uri)) } },
                             onImport = { uri -> app.appScope.launch { app.showBackupOutcome(app.backups.import(uri)) } },
                         )
@@ -107,6 +114,7 @@ class MainActivity : ComponentActivity() {
                         onClearNotice = vm::clearNotice,
                         textSize = settings.textSize,
                         romanize = settings.romanize,
+                        onFloatingStarted = { moveTaskToBack(true) },
                         onOpenSettings = { showSettings = true },
                         banner = banner?.let { release ->
                             {

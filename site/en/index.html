@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lyricz: an Android app that shows lyrics for the song you are playing</title>
+<title>Lyricz: lyrics that follow the song you're playing (Android app)</title>
 <meta name="description" content="An Android app that shows lyrics from LRCLIB for the song playing in Qobuz, YouTube Music and other apps, following the playback position. It can translate lyrics on your device. Free and open source.">
 <link rel="canonical" href="https://kotaooka.github.io/lyricz/en/">
 <link rel="alternate" hreflang="ja" href="https://kotaooka.github.io/lyricz/">
 <link rel="alternate" hreflang="en" href="https://kotaooka.github.io/lyricz/en/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lyricz">
-<meta property="og:title" content="Lyricz: an Android app that shows lyrics for the song you are playing">
+<meta property="og:title" content="Lyricz: lyrics that follow the song you're playing (Android app)">
 <meta property="og:description" content="An Android app that shows lyrics from LRCLIB for the song playing in Qobuz, YouTube Music and other apps, following the playback position. It can translate lyrics on your device. Free and open source.">
 <meta property="og:url" content="https://kotaooka.github.io/lyricz/en/">
 <meta property="og:image" content="https://kotaooka.github.io/lyricz/og-en.png">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="The Lyricz icon and a lyrics screen with the current line marked in gold">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Lyricz: an Android app that shows lyrics for the song you are playing">
+<meta name="twitter:title" content="Lyricz: lyrics that follow the song you're playing (Android app)">
 <meta name="twitter:description" content="An Android app that shows lyrics from LRCLIB for the song playing in Qobuz, YouTube Music and other apps, following the playback position. It can translate lyrics on your device. Free and open source.">
 <meta name="twitter:image" content="https://kotaooka.github.io/lyricz/og-en.png">
 <meta name="theme-color" content="#121212">
@@ -44,8 +44,8 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 <main>
 <section class="wrap hero">
 <div>
-<h1>An Android app that shows lyrics for the song you are playing</h1>
-<p class="lead">Lyricz reads the song playing in Qobuz, YouTube Music or another app and shows its lyrics from LRCLIB. With time-synced lyrics, the current line moves with the music. It can also translate lyrics on your device.</p>
+<h1>Lyrics that follow the song you’re playing</h1>
+<p class="lead">Lyricz is an Android app that finds lyrics on LRCLIB for the song playing in Qobuz, YouTube Music or another app and shows them. With time-synced lyrics, the current line moves with the music. It can also translate lyrics on your device.</p>
 <div class="actions">
 <a class="button button-main" href="https://github.com/kotaooka/lyricz/releases/latest">Download the APK</a>
 <a class="button button-sub" href="https://github.com/kotaooka/lyricz">View on GitHub</a>
@@ -55,14 +55,14 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 <div>
 <div class="stage" aria-hidden="true">
 <ol class="reel">
-<li><strong lang="ko">비가 내리는 밤에 너를 불러</strong><span>I call you on a rainy night</span></li>
-<li><strong>Neon lights are calling out your name</strong></li>
-<li><strong lang="ko">골목 끝에서 기다릴게</strong><span>I'll wait at the end of the alley</span></li>
+<li><strong lang="ko">와이파이 비밀번호 알려줘</strong><span>Tell me the Wi-Fi password</span></li>
+<li><strong>Every bar is calling out your name</strong></li>
+<li><strong lang="ko">편의점 앞에서 기다릴게</strong><span>I'll wait outside the convenience store</span></li>
 <li><strong>Don't you let the signal fade away</strong></li>
-<li><strong>Oh oh, yeah</strong></li>
-<li><strong lang="ko">우린 멈추지 않아</strong><span>We don't stop</span></li>
-<li><strong>Running through the rain tonight</strong></li>
-<li><strong lang="ko">이 노래가 끝날 때까지</strong><span>Until this song is over</span></li>
+<li><strong>Oh oh, buffering</strong></li>
+<li><strong lang="ko">로딩은 멈추지 않아</strong><span>The loading never stops</span></li>
+<li><strong>Running through the lag tonight</strong></li>
+<li><strong lang="ko">이 영상이 끝날 때까지</strong><span>Until this video ends</span></li>
 </ol>
 </div>
 <p class="stage-caption">A preview. The song and lyrics are made up for this page.</p>
@@ -75,6 +75,7 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 <figure><img src="../img/en-korean.webp" width="220" height="489" alt="English interface with Korean lines translated into English" loading="lazy"><figcaption>English interface, Korean lines translated</figcaption></figure>
 <figure><img src="../img/light-synced.webp" width="220" height="489" alt="Light theme lyrics screen with playback controls" loading="lazy"><figcaption>Light theme</figcaption></figure>
 <figure><img src="../img/light-sheet.webp" width="220" height="489" alt="Lyrics sheet opened from the Quick Settings tile" loading="lazy"><figcaption>Sheet opened from the tile</figcaption></figure>
+<figure><img src="../img/floating.webp" width="220" height="489" alt="The floating window over the home screen, with the current line, its translation and the next line" loading="lazy"><figcaption>Floating window over other apps</figcaption></figure>
 <figure><img src="../img/dark-translation.webp" width="220" height="489" alt="Dark theme lyrics screen with Japanese translations" loading="lazy"><figcaption>Dark theme, Japanese translations</figcaption></figure>
 </div>
 </section>
@@ -82,10 +83,10 @@ try { var t = localStorage.getItem("lyricz-theme"); if (t === "light" || t === "
 <section class="wrap section" aria-labelledby="features">
 <h2 id="features">Features</h2>
 <ul class="features">
-<li><h3>Lyrics without typing</h3><p>Lyricz looks up the playing song's title and artist on LRCLIB. Lyrics it has shown once are saved on your device and appear without a connection next time.</p></li>
-<li><h3>Line-by-line translation</h3><p>Google ML Kit translates on your device. The language is detected for each line, so lyrics that mix Korean and English get both translated. Lines in Hangul also get a romanized reading.</p></li>
+<li><h3>Lyrics without typing</h3><p>Lyricz looks up the playing song's title and artist on LRCLIB. Lyrics it has shown once are saved on your device and appear without a connection next time. Long-press a line to copy it.</p></li>
+<li><h3>Line-by-line translation</h3><p>Google ML Kit translates on your device. The language is detected for each line, so lyrics that mix languages, such as Korean and English or English and Spanish, get both translated. Lines in Hangul also get a romanized reading.</p></li>
 <li><h3>Fix timing and wrong lyrics</h3><p>Shift the timing in 0.5 s steps. If the wrong lyrics appear, search LRCLIB and pick others. Both are saved for each song.</p></li>
-<li><h3>Watch while using other apps</h3><p>A floating window shows the current and next lines over other apps. The Quick Settings tile opens the lyrics over the app you're in. Play/pause, previous/next and seeking work from Lyricz too.</p></li>
+<li><h3>Watch while using other apps</h3><p>A floating window shows the current and next lines over other apps. Tap "Float" in the bottom bar to switch to it, or set the tile to open it. The Quick Settings tile opens the lyrics over the app you're in. Play/pause, previous/next and seeking work from Lyricz too.</p></li>
 </ul>
 </section>
 

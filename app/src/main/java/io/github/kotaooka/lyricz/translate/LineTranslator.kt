@@ -3,6 +3,7 @@ package io.github.kotaooka.lyricz.translate
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
@@ -24,6 +25,7 @@ interface LineTranslator {
 
 interface LanguageDetector {
     suspend fun detect(text: String): String
+    suspend fun detectLine(text: String): String? = null
 }
 
 interface TranslationEngine {
@@ -48,9 +50,10 @@ class LyricsTranslator(
             val hasKana = byScript.values.any { it == JAPANESE }
             val restLanguage = detectTogether(filled.filter { byScript[it] == null }, lines)
             val hanLanguage = if (hasKana) JAPANESE else detectTogether(filled.filter { byScript[it] == HAN }, lines)
+            val own = lineLanguages(filled.filter { byScript[it] == null }, lines, restLanguage)
             val sources = filled.associateWith {
                 when (val script = byScript[it]) {
-                    null -> restLanguage
+                    null -> own[it] ?: restLanguage
                     HAN -> hanLanguage
                     else -> script
                 }
@@ -74,6 +77,15 @@ class LyricsTranslator(
         }
     }
 
+    private suspend fun lineLanguages(indices: List<Int>, lines: List<String>, overall: String): Map<Int, String> {
+        val found = indices
+            .filter { WORD.findAll(lines[it]).count() >= MIN_WORDS }
+            .mapNotNull { i -> detector.detectLine(lines[i])?.let { i to it } }
+            .filter { (_, language) -> language != overall && language != UNKNOWN && engine.supports(language) }
+        val counts = found.groupingBy { it.second }.eachCount()
+        return found.filter { (_, language) -> counts.getValue(language) >= MIN_LINES }.toMap()
+    }
+
     private suspend fun detectTogether(indices: List<Int>, lines: List<String>): String =
         if (indices.isEmpty()) UNKNOWN else detector.detect(indices.joinToString("\n") { lines[it] }.take(SAMPLE_LENGTH))
 
@@ -89,6 +101,9 @@ class LyricsTranslator(
 
     private companion object {
         const val SAMPLE_LENGTH = 600
+        const val MIN_WORDS = 3
+        const val MIN_LINES = 2
+        val WORD = Regex("""\p{L}+""")
         const val UNKNOWN = "und"
         const val JAPANESE = "ja"
         const val HAN = "han"
@@ -97,7 +112,18 @@ class LyricsTranslator(
 
 class MlKitDetector : LanguageDetector {
     private val client = LanguageIdentification.getClient()
+    private val strict = LanguageIdentification.getClient(
+        LanguageIdentificationOptions.Builder().setConfidenceThreshold(LINE_CONFIDENCE).build(),
+    )
+
     override suspend fun detect(text: String): String = client.identifyLanguage(text).await()
+
+    override suspend fun detectLine(text: String): String? =
+        strict.identifyLanguage(text).await().takeIf { it != "und" }
+
+    private companion object {
+        const val LINE_CONFIDENCE = 0.7f
+    }
 }
 
 class MlKitEngine : TranslationEngine {

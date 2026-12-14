@@ -164,6 +164,7 @@ class SheetActivity : ComponentActivity() {
                             onClearNotice = vm::clearNotice,
                             textSize = settings.textSize,
                             romanize = settings.romanize,
+                            onFloatingStarted = ::finish,
                             onOpenSettings = {
                                 startActivity(
                                     Intent(this@SheetActivity, MainActivity::class.java)

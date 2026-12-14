@@ -3,6 +3,7 @@ package io.github.kotaooka.lyricz.ui
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import io.github.kotaooka.lyricz.overlay.OverlayService
+import io.github.kotaooka.lyricz.overlay.LocalFloatingStarter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,7 @@ import kotlin.math.abs
 @Composable
 fun MoreMenu(
     showTiming: Boolean,
+    onCopy: (() -> Unit)?,
     onFindOther: () -> Unit,
     onTiming: () -> Unit,
     onBrowser: () -> Unit,
@@ -69,11 +71,22 @@ fun MoreMenu(
     var open by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val floating by OverlayService.running.collectAsState()
+    val startFloating = LocalFloatingStarter.current
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("more")) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more), tint = MaterialTheme.colorScheme.onBackground)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onCopy != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.copy_lyrics)) },
+                    onClick = {
+                        open = false
+                        onCopy()
+                    },
+                    modifier = Modifier.testTag("menu_copy"),
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.find_other)) },
                 onClick = {
@@ -86,7 +99,7 @@ fun MoreMenu(
                 text = { Text(stringResource(if (floating) R.string.floating_hide else R.string.floating_show)) },
                 onClick = {
                     open = false
-                    OverlayService.toggle(context)
+                    if (floating) OverlayService.stop(context) else startFloating()
                 },
                 modifier = Modifier.testTag("menu_floating"),
             )

@@ -13,7 +13,6 @@ import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -29,6 +28,7 @@ import io.github.kotaooka.lyricz.LyriczApp
 import io.github.kotaooka.lyricz.MainActivity
 import io.github.kotaooka.lyricz.R
 import io.github.kotaooka.lyricz.lyricsViewModelFactory
+import io.github.kotaooka.lyricz.tile.LyricsTileService
 import io.github.kotaooka.lyricz.ui.LyricsViewModel
 import io.github.kotaooka.lyricz.ui.theme.LyriczTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,6 +106,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         windowManager.addView(compose, params)
         view = compose
         _running.value = true
+        LyricsTileService.refresh(this)
     }
 
     private fun moveBy(dy: Float) {
@@ -149,6 +150,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         view = null
         (application as LyriczApp).shared.release()
         _running.value = false
+        LyricsTileService.refresh(this)
         super.onDestroy()
     }
 
@@ -162,19 +164,15 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running.asStateFlow()
 
-        fun toggle(context: Context) {
-            if (_running.value) {
-                context.startService(Intent(context, OverlayService::class.java).setAction(ACTION_STOP))
-                return
-            }
-            if (!Settings.canDrawOverlays(context)) {
-                Toast.makeText(context, R.string.floating_permission, Toast.LENGTH_LONG).show()
-                context.startActivity(
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-                return
-            }
+        fun stop(context: Context) {
+            context.startService(Intent(context, OverlayService::class.java).setAction(ACTION_STOP))
+        }
+
+        fun permissionIntent(context: Context): Intent =
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+
+        fun start(context: Context) {
+            if (!Settings.canDrawOverlays(context)) return
             if (Build.VERSION.SDK_INT >= 26) {
                 context.startForegroundService(Intent(context, OverlayService::class.java))
             } else {
