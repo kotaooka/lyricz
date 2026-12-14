@@ -49,8 +49,9 @@ class LrclibClientTest {
         instrumental: Boolean = false,
         duration: Double = 214.0,
         track: String = "Paper Moons Over Lisbon",
+        artist: String = "The Harbor Lights",
     ) = """{"id":1,"name":"$track","trackName":"$track",
-        "artistName":"The Harbor Lights","albumName":"Low Tide Letters","duration":$duration,
+        "artistName":"$artist","albumName":"Low Tide Letters","duration":$duration,
         "instrumental":$instrumental,"hasWordSync":false,
         "plainLyrics":${plain?.let { "\"$it\"" } ?: "null"},
         "syncedLyrics":${synced?.let { "\"$it\"" } ?: "null"},"lyricsfile":"x"}"""
@@ -162,10 +163,73 @@ class LrclibClientTest {
     }
 
     @Test
-    fun `探しても長さの合うものが無ければ見つからない`() = runTest {
+    fun `探しても長さの合うものも曲名とアーティストが同じものも無ければ見つからない`() = runTest {
         server.enqueue(json("{}", 404))
-        server.enqueue(json("[${record(plain = "far", duration = 230.0)}]"))
+        server.enqueue(json("[${record(plain = "a", duration = 230.0, track = "Low Tide")},${record(plain = "b", duration = 230.0, artist = "Mara Vale")}]"))
         assertEquals(LyricsResult.NotFound, client.fetch(query))
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `長さの合う版が無ければ曲名とアーティストが同じで長さの一番近い版を時刻なしで使う`() = runTest {
+        server.enqueue(json("{}", 404))
+        val records = listOf(
+            record(instrumental = true, duration = 214.0 + 5),
+            record(plain = "far", duration = 260.0, track = "Paper Moons Over Lisbon (Remastered)"),
+            record(synced = "[00:01.00]Paper moons\\n[00:03.00]over Lisbon", duration = 224.0, track = "Paper Moons Over Lisbon (Live)", artist = "the harbor lights"),
+        )
+        server.enqueue(json(records.joinToString(",", "[", "]")))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("Paper moons", "over Lisbon")), exact = false), client.fetch(query))
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `長さの違う版は曲名を直して探した結果からも選ぶ`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[]"))
+        server.enqueue(json("[${record(plain = "other", duration = 240.0)}]"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("other")), exact = false), client.fetch(query.copy(title = "Paper Moons Over Lisbon (Christmas Song)")))
+    }
+
+    @Test
+    fun `長さの違う版はアーティスト名の一部が同じだけの別のアーティストを使わない`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[${record(plain = "other", duration = 240.0, artist = "Daichi Miura")},${record(plain = "duet", duration = 250.0, artist = "Mara Vale & AI")}]"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("duet")), exact = false), client.fetch(query.copy(artist = "AI")))
+    }
+
+    @Test
+    fun `長さの違う版は言語やカラオケの版を使わず曲名がそのまま同じものを先にする`() = runTest {
+        server.enqueue(json("{}", 404))
+        val records = listOf(
+            record(plain = "japanese", duration = 230.0, track = "Paper Moons Over Lisbon (Japanese Ver.)"),
+            record(plain = "karaoke", duration = 231.0, track = "Paper Moons Over Lisbon - Karaoke"),
+            record(plain = "live", duration = 220.0, track = "Paper Moons Over Lisbon (Live)"),
+            record(plain = "same", duration = 240.0),
+        )
+        server.enqueue(json(records.joinToString(",", "[", "]")))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("same")), exact = false), client.fetch(query))
+    }
+
+    @Test
+    fun `長さが0なら長さの違う版を使わない`() = runTest {
+        server.enqueue(json("[${record(plain = "other", duration = 240.0)}]"))
+        assertEquals(LyricsResult.NotFound, client.fetch(query.copy(durationMs = 0)))
+    }
+
+    @Test
+    fun `アルバムが分からないときも長さの違う版を使う`() = runTest {
+        server.enqueue(json("[${record(plain = "other", duration = 240.0)}]"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("other")), exact = false), client.fetch(query.copy(album = null)))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `曲名だけで探した結果は長さが違えば使わない`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[]"))
+        server.enqueue(json("[${record(plain = "other", duration = 240.0)}]"))
+        assertEquals(LyricsResult.NotFound, client.fetch(query.copy(artist = "ハーバー・ライツ")))
     }
 
     @Test

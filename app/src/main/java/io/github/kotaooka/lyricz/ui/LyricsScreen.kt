@@ -83,6 +83,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -156,13 +157,18 @@ fun LyricsScreen(
                             Body(state, onRetry, onSeekLine, onOpenSearch)
                         }
                     }
-                    if (state.notice == Notice.SeekUnsupported) {
+                    state.notice?.let { notice ->
                         LaunchedEffect(state.noticeId) {
                             delay(6_000)
                             onClearNotice()
                         }
                         Text(
-                            stringResource(R.string.seek_unsupported),
+                            stringResource(
+                                when (notice) {
+                                    Notice.SeekUnsupported -> R.string.seek_unsupported
+                                    Notice.OtherLength -> R.string.other_length
+                                },
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier
@@ -249,6 +255,13 @@ private fun Body(state: LyricsUiState, onRetry: () -> Unit, onSeekLine: (Int) ->
                 OutlinedButton(onClick = { openSearch(context, track) }) {
                     Text(stringResource(R.string.search_browser), color = MaterialTheme.colorScheme.onBackground)
                 }
+            }
+            TextButton(
+                onClick = onRetry,
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+                modifier = Modifier.padding(top = 4.dp).testTag("retry_search"),
+            ) {
+                Text(stringResource(R.string.retry_search), color = MaterialTheme.colorScheme.onBackground)
             }
         }
         is Content.Failed -> Message(

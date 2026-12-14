@@ -23,6 +23,8 @@
     <string name="failed_network">No connection</string>
     <string name="failed_server">Couldn\'t get the lyrics</string>
     <string name="retry">Try again</string>
+    <string name="retry_search">Search again</string>
+    <string name="other_length">These lyrics are from a version with a different length, so they don\'t follow playback</string>
     <string name="translation">Translate</string>
     <string name="sync">Sync</string>
     <string name="translation_working">Translating</string>

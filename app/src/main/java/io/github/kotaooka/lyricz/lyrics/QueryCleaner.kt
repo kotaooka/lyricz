@@ -19,6 +19,13 @@ object QueryCleaner {
         return cleaned.ifBlank { title }
     }
 
+    private val versionWord = Regex("""\b(ver|version|japanese|english|korean|chinese|spanish|karaoke|instrumental|inst|off vocal)\b|日本語|英語|韓国語|中国語""", RegexOption.IGNORE_CASE)
+
+    fun artists(artist: String): List<String> = artist.split(artistSplit).map { it.trim() }.filter { it.isNotEmpty() }
+
+    fun otherVersion(title: String, wanted: String): Boolean =
+        versionWord.findAll(title).any { word -> !wanted.contains(word.value, ignoreCase = true) }
+
     fun artist(artist: String): String =
         artist.split(artistSplit).map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: artist
 

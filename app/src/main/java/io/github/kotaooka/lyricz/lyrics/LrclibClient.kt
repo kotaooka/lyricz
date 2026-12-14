@@ -25,14 +25,34 @@ class LrclibClient(
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun fetch(query: TrackQuery): LyricsResult {
-        val first = fetchExact(query)
+        val seen = mutableListOf<Record>()
+        val first = fetchExact(query, seen)
         if (first != LyricsResult.NotFound) return first
         for (variant in QueryCleaner.variants(query)) {
             currentCoroutineContext().ensureActive()
-            val again = if (QueryCleaner.isTitleOnly(variant, query)) searchTitleOnly(variant) else search(variant)
+            val again = if (QueryCleaner.isTitleOnly(variant, query)) searchTitleOnly(variant) else search(variant, seen)
             if (again != LyricsResult.NotFound) return again
         }
-        return LyricsResult.NotFound
+        return otherLength(query, seen)?.let { LyricsResult.Found(it, exact = false) } ?: LyricsResult.NotFound
+    }
+
+    private fun otherLength(query: TrackQuery, seen: List<Record>): Lyrics? {
+        val wanted = query.durationMs?.takeIf { it > 0 }?.let { it / 1000.0 } ?: return null
+        val raw = normalized(query.title)
+        val title = normalized(QueryCleaner.title(query.title))
+        val artist = normalized(QueryCleaner.artist(query.artist)).takeIf { it.isNotEmpty() } ?: return null
+        return seen
+            .filter { !it.instrumental && normalized(QueryCleaner.title(it.trackName.orEmpty())) == title }
+            .filter { !QueryCleaner.otherVersion(it.trackName.orEmpty(), query.title) }
+            .filter { record -> QueryCleaner.artists(record.artistName.orEmpty()).any { normalized(it) == artist } }
+            .sortedWith(compareBy({ normalized(it.trackName.orEmpty()) != raw }, { it.duration?.let { d -> abs(d - wanted) } ?: Double.MAX_VALUE }))
+            .firstNotNullOfOrNull { it.toLyrics()?.withoutTimes() }
+    }
+
+    private fun Lyrics.withoutTimes(): Lyrics? = when (this) {
+        is Lyrics.Synced -> Lyrics.Plain(lines.map { it.text })
+        is Lyrics.Plain -> this
+        Lyrics.Instrumental -> null
     }
 
     override suspend fun search(text: String): SearchResult {
@@ -50,10 +70,10 @@ class LrclibClient(
         }
     }
 
-    private suspend fun fetchExact(query: TrackQuery): LyricsResult {
+    private suspend fun fetchExact(query: TrackQuery, seen: MutableList<Record>): LyricsResult {
         val album = query.album?.takeIf { it.isNotBlank() }
         val duration = durationSeconds(query)
-        if (album == null || duration == null) return search(query)
+        if (album == null || duration == null) return search(query, seen)
         val getUrl = baseUrl.newBuilder()
             .addPathSegments("api/get")
             .addQueryParameter("track_name", query.title)
@@ -62,8 +82,8 @@ class LrclibClient(
             .addQueryParameter("duration", duration.toString())
             .build()
         return when (val got = send(getUrl)) {
-            is Reply.Ok -> decodeRecord(got.body)?.let { LyricsResult.Found(it) } ?: search(query)
-            Reply.Missing -> search(query)
+            is Reply.Ok -> decodeRecord(got.body)?.let { LyricsResult.Found(it) } ?: search(query, seen)
+            Reply.Missing -> search(query, seen)
             is Reply.Fail -> LyricsResult.Failed(got.reason)
         }
     }
@@ -92,7 +112,7 @@ class LrclibClient(
 
     private fun normalized(text: String) = text.trim().lowercase()
 
-    private suspend fun search(query: TrackQuery): LyricsResult {
+    private suspend fun search(query: TrackQuery, seen: MutableList<Record>): LyricsResult {
         val url = baseUrl.newBuilder()
             .addPathSegments("api/search")
             .addQueryParameter("track_name", query.title)
@@ -102,6 +122,7 @@ class LrclibClient(
             is Reply.Ok -> {
                 val records = runCatching { json.decodeFromString<List<Record>>(got.body) }.getOrDefault(emptyList())
                 val wanted = query.durationMs?.let { it / 1000.0 }
+                seen += records
                 records
                     .filter { wanted == null || it.duration == null || abs(it.duration - wanted) <= 2.0 }
                     .firstNotNullOfOrNull { it.toLyrics() }

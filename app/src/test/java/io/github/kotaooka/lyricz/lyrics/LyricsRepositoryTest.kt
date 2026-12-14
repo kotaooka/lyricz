@@ -84,6 +84,34 @@ class LyricsRepositoryTest {
     }
 
     @Test
+    fun `探し直しを頼まれたら見つからなかった結果は取り直し見つかった歌詞はそのまま使う`() = runTest {
+        val store = MemoryStore()
+        store.saved[track(1)] = Saved(null, 100)
+        store.saved[track(2)] = Saved(Lyrics.Plain(listOf("kept")), 100)
+        val source = FakeSource()
+        val repo = LyricsRepository(source, store, clock = { 200 })
+        assertEquals(LyricsResult.Found(plain), repo.lyricsFor(track(1), refresh = true))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("kept"))), repo.lyricsFor(track(2), refresh = true))
+        assertEquals(listOf(track(1)), source.asked)
+    }
+
+    @Test
+    fun `長さの違う版の歌詞はアプリを閉じるまでだけ覚えて保存しない`() = runTest {
+        val store = MemoryStore()
+        val source = FakeSource()
+        source.result = LyricsResult.Found(plain, exact = false)
+        val repo = LyricsRepository(source, store)
+        assertEquals(LyricsResult.Found(plain, exact = false), repo.lyricsFor(track(1)))
+        assertEquals(LyricsResult.Found(plain, exact = false), repo.lyricsFor(track(1)))
+        assertEquals(1, source.asked.size)
+        assertEquals(null, store.saved[track(1)])
+        repo.lyricsFor(track(1), refresh = true)
+        assertEquals(2, source.asked.size)
+        LyricsRepository(source, store).lyricsFor(track(1))
+        assertEquals(3, source.asked.size)
+    }
+
+    @Test
     fun `アプリを更新する前に見つからなかった結果は3日たたなくても取り直す`() = runTest {
         val store = MemoryStore()
         store.saved[track(1)] = Saved(null, 100)
