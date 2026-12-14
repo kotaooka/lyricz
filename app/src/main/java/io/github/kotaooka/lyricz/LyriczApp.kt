@@ -49,6 +49,7 @@ class LyriczApp : Application() {
             source = VariantHooks.lyricsSource(client),
             store = FileLyricsStore(File(noBackupFilesDir, "lyrics")),
             search = VariantHooks.lyricsSearch(client),
+            retryMissingBefore = runCatching { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }.getOrDefault(0),
         )
     }
 

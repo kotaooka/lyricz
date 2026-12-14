@@ -361,6 +361,14 @@ class LyricsViewModelTest {
     }
 
     @Test
+    fun `アーティストがカタカナなら別の歌詞を探すには曲名だけが入っている`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song("Paper Moons Over Lisbon (Christmas Song)").copy(artist = "ハーバー・ライツ"))
+        vm.openSearch()
+        assertEquals(SearchUi(text = "Paper Moons Over Lisbon"), vm.state.value.search)
+    }
+
+    @Test
     fun `検索すると候補が出て選ぶとその歌詞になり保存される`() = runTest(dispatcher) {
         val vm = viewModel()
         play(song())

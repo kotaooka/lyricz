@@ -195,7 +195,7 @@ class LyricsViewModel(
 
     fun openSearch() {
         val track = _state.value.track ?: return
-        val text = "${QueryCleaner.title(track.title)} ${track.artist}".trim()
+        val text = QueryCleaner.searchText(track.title, track.artist)
         searchQuery = loadedQuery
         _state.update { it.copy(search = SearchUi(text)) }
     }

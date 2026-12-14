@@ -29,7 +29,7 @@ class LrclibClient(
         if (first != LyricsResult.NotFound) return first
         for (variant in QueryCleaner.variants(query)) {
             currentCoroutineContext().ensureActive()
-            val again = search(variant)
+            val again = if (QueryCleaner.isTitleOnly(variant, query)) searchTitleOnly(variant) else search(variant)
             if (again != LyricsResult.NotFound) return again
         }
         return LyricsResult.NotFound
@@ -67,6 +67,30 @@ class LrclibClient(
             is Reply.Fail -> LyricsResult.Failed(got.reason)
         }
     }
+
+    private suspend fun searchTitleOnly(query: TrackQuery): LyricsResult {
+        val wanted = query.durationMs?.takeIf { it > 0 }?.let { it / 1000.0 } ?: return LyricsResult.NotFound
+        val title = normalized(query.title)
+        val url = baseUrl.newBuilder()
+            .addPathSegments("api/search")
+            .addQueryParameter("track_name", query.title)
+            .build()
+        return when (val got = send(url)) {
+            is Reply.Ok -> {
+                val records = runCatching { json.decodeFromString<List<Record>>(got.body) }.getOrDefault(emptyList())
+                records
+                    .filter { !it.instrumental && it.duration != null && abs(it.duration - wanted) <= 2.0 }
+                    .filter { normalized(QueryCleaner.title(it.trackName.orEmpty())) == title }
+                    .sortedBy { abs(it.duration!! - wanted) }
+                    .firstNotNullOfOrNull { it.toLyrics() }
+                    ?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
+            }
+            Reply.Missing -> LyricsResult.NotFound
+            is Reply.Fail -> LyricsResult.Failed(got.reason)
+        }
+    }
+
+    private fun normalized(text: String) = text.trim().lowercase()
 
     private suspend fun search(query: TrackQuery): LyricsResult {
         val url = baseUrl.newBuilder()

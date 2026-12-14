@@ -83,4 +83,38 @@ class QueryCleanerTest {
         assertEquals(listOf(q("Paper Moons", "The Harbor Lights")), QueryCleaner.variants(q("Paper Moons", "The Harbor Lights & Mara Vale")))
         assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(q("Paper Moons", "The Harbor Lights")))
     }
+
+    @Test
+    fun `曲名がラテン文字でアーティストにラテン文字が無ければ最後に曲名だけで探す`() {
+        assertEquals(
+            listOf(q("Paper Moons", "ハーバー・ライツ"), q("Paper Moons", "")),
+            QueryCleaner.variants(q("Paper Moons (Christmas Song)", "ハーバー・ライツ")),
+        )
+        assertEquals(listOf(q("Paper Moons", "")), QueryCleaner.variants(q("Paper Moons", "하버 라이츠")))
+    }
+
+    @Test
+    fun `曲名だけで探すのは長さが分かり曲名にラテン文字があるときだけ`() {
+        assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(q("紙の月", "ハーバー・ライツ")))
+        assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(TrackQuery("Paper Moons", "ハーバー・ライツ", null, null)))
+        assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(q("Paper Moons", "Harbor ライツ")))
+        assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(TrackQuery("Paper Moons", "ハーバー・ライツ", null, 0)))
+        assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(q("Paper Moons", "")))
+    }
+
+    @Test
+    fun `主なアーティストにラテン文字が無ければ共演の名前がラテン文字でも曲名だけで探す`() {
+        assertEquals(
+            listOf(q("Paper Moons", "ハーバー・ライツ"), q("Paper Moons", "")),
+            QueryCleaner.variants(q("Paper Moons", "ハーバー・ライツ & Mara Vale")),
+        )
+        assertEquals("Paper Moons", QueryCleaner.searchText("Paper Moons", "ハーバー・ライツ & Mara Vale"))
+    }
+
+    @Test
+    fun `検索欄にはアーティストの文字が曲名と違えば曲名だけを入れる`() {
+        assertEquals("Paper Moons The Harbor Lights", QueryCleaner.searchText("Paper Moons - 2011 Remaster", "The Harbor Lights"))
+        assertEquals("Paper Moons", QueryCleaner.searchText("Paper Moons (Christmas Song)", "ハーバー・ライツ"))
+        assertEquals("紙の月 ハーバー・ライツ", QueryCleaner.searchText("紙の月", "ハーバー・ライツ"))
+    }
 }
