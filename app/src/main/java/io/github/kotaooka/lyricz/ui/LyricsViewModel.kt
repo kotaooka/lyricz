@@ -127,7 +127,7 @@ class LyricsViewModel(
     fun refreshAccess() = feed.refresh()
 
     fun retry() {
-        loadedQuery?.let(::load)
+        loadedQuery?.let { load(it, refresh = true) }
     }
 
     fun control(command: PlayerCommand) {
@@ -263,7 +263,7 @@ class LyricsViewModel(
         }
     }
 
-    private fun load(query: TrackQuery) {
+    private fun load(query: TrackQuery, refresh: Boolean = false) {
         loadedQuery = query
         loadJob?.cancel()
         translateJob?.cancel()
@@ -271,7 +271,7 @@ class LyricsViewModel(
         seekCheckJob?.cancel()
         _state.update { it.copy(content = Content.Loading, translation = Translation.Off, offsetMs = 0, search = null, notice = null) }
         loadJob = viewModelScope.launch {
-            val content = contentOf(repository.lyricsFor(query))
+            val content = contentOf(repository.lyricsFor(query, refresh))
             val offset = repository.offsetFor(query)
             _state.update { it.copy(content = content, offsetMs = offset) }
             if (translationWanted) translateCurrent()

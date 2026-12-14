@@ -84,7 +84,8 @@ adb install -r lyricz-vX.Y.Z.apk
 ## Limitations
 
 - Only songs on LRCLIB have lyrics, and some have no timing
-- If the title or artist is written differently from LRCLIB, the song may not be found. Lyricz retries without notes such as brackets, "- Remaster" and "feat.". When the title is in Latin letters but the artist name is not (for example, a music app shows the artist in Japanese), Lyricz also searches by title and length alone. If that fails, use "Find other lyrics"
+- If the title or artist is written differently from LRCLIB, the song may not be found. Lyricz retries without notes such as brackets, "- Remaster" and "feat.". When the title is in Latin letters but the artist name is not (for example, a music app shows the artist in Japanese), Lyricz also searches by title and length alone. If no version has the right length but one with the same title and artist does (a remaster or live version, for example), its lyrics are shown without timing. If that fails, use "Find other lyrics"; results are sorted by how close their length is to the current song
+- "No lyrics found" is remembered for 3 days, during which the song is not looked up again. Tap "Search again" on that screen to look it up now
 - Translations are machine translations; metaphors and wordplay can be off
 - Each line is checked for its own language only if it has three or more words, and a language found this way is used only when it appears on two or more lines. Shorter lines, and a single line in another language, are treated as the language of the whole song, so their translation can be off
 - The first translation from each language downloads a model of about 30 MB

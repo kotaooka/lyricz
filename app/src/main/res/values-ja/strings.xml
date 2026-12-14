@@ -22,6 +22,7 @@
     <string name="failed_network">通信できません</string>
     <string name="failed_server">歌詞を取得できませんでした</string>
     <string name="retry">もう一度試す</string>
+    <string name="retry_search">もう一度探す</string>
     <string name="translation">訳</string>
     <string name="sync">同期</string>
     <string name="translation_working">訳を作っています</string>

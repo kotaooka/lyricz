@@ -83,6 +83,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -249,6 +250,9 @@ private fun Body(state: LyricsUiState, onRetry: () -> Unit, onSeekLine: (Int) ->
                 OutlinedButton(onClick = { openSearch(context, track) }) {
                     Text(stringResource(R.string.search_browser), color = MaterialTheme.colorScheme.onBackground)
                 }
+            }
+            TextButton(onClick = onRetry, modifier = Modifier.padding(top = 8.dp).testTag("retry_search")) {
+                Text(stringResource(R.string.retry_search), color = MaterialTheme.colorScheme.onBackground)
             }
         }
         is Content.Failed -> Message(

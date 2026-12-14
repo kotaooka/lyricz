@@ -188,6 +188,18 @@ class LyricsViewModelTest {
     }
 
     @Test
+    fun `見つからなかったあと、もう一度探すで保存を使わずに取り直す`() = runTest(dispatcher) {
+        source.results += LyricsResult.NotFound
+        val vm = viewModel()
+        play(song())
+        assertEquals(Content.NotFound, vm.state.value.content)
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(Content.Synced(synced.lines), vm.state.value.content)
+        assertEquals(2, source.asked.size)
+    }
+
+    @Test
     fun `見つからない曲と歌詞のない曲はそれぞれの状態になる`() = runTest(dispatcher) {
         source.results += LyricsResult.NotFound
         source.results += LyricsResult.Found(Lyrics.Instrumental)
