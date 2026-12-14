@@ -200,6 +200,15 @@ class LyricsViewModelTest {
     }
 
     @Test
+    fun `長さの違う版の歌詞なら時刻なしで出して知らせる`() = runTest(dispatcher) {
+        source.results += LyricsResult.Found(Lyrics.Plain(listOf("Low tide")), exact = false)
+        val vm = viewModel()
+        play(song())
+        assertEquals(Content.Plain(listOf("Low tide")), vm.state.value.content)
+        assertEquals(Notice.OtherLength, vm.state.value.notice)
+    }
+
+    @Test
     fun `見つからない曲と歌詞のない曲はそれぞれの状態になる`() = runTest(dispatcher) {
         source.results += LyricsResult.NotFound
         source.results += LyricsResult.Found(Lyrics.Instrumental)

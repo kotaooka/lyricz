@@ -33,17 +33,19 @@ class LrclibClient(
             val again = if (QueryCleaner.isTitleOnly(variant, query)) searchTitleOnly(variant) else search(variant, seen)
             if (again != LyricsResult.NotFound) return again
         }
-        return otherLength(query, seen)?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
+        return otherLength(query, seen)?.let { LyricsResult.Found(it, exact = false) } ?: LyricsResult.NotFound
     }
 
     private fun otherLength(query: TrackQuery, seen: List<Record>): Lyrics? {
-        val wanted = query.durationMs?.let { it / 1000.0 } ?: return null
+        val wanted = query.durationMs?.takeIf { it > 0 }?.let { it / 1000.0 } ?: return null
+        val raw = normalized(query.title)
         val title = normalized(QueryCleaner.title(query.title))
         val artist = normalized(QueryCleaner.artist(query.artist)).takeIf { it.isNotEmpty() } ?: return null
         return seen
             .filter { !it.instrumental && normalized(QueryCleaner.title(it.trackName.orEmpty())) == title }
-            .filter { normalized(it.artistName.orEmpty()).contains(artist) }
-            .sortedBy { it.duration?.let { d -> abs(d - wanted) } ?: Double.MAX_VALUE }
+            .filter { !QueryCleaner.otherVersion(it.trackName.orEmpty(), query.title) }
+            .filter { record -> QueryCleaner.artists(record.artistName.orEmpty()).any { normalized(it) == artist } }
+            .sortedWith(compareBy({ normalized(it.trackName.orEmpty()) != raw }, { it.duration?.let { d -> abs(d - wanted) } ?: Double.MAX_VALUE }))
             .firstNotNullOfOrNull { it.toLyrics()?.withoutTimes() }
     }
 

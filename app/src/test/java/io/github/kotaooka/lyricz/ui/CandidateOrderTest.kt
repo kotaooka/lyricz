@@ -18,5 +18,6 @@ class CandidateOrderTest {
     fun `今の曲の長さが分からなければ並びを変えない`() {
         val candidates = listOf(c(1, null), c(2, 260_000), c(3, 181_000))
         assertEquals(listOf(1L, 2L, 3L), orderCandidates(candidates, null).map { it.id })
+        assertEquals(listOf(1L, 2L, 3L), orderCandidates(candidates, 0).map { it.id })
     }
 }

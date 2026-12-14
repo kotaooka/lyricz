@@ -22,12 +22,16 @@ class LyricsRepository(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TrackQuery, Saved>) = size > capacity
     }
 
+    private val provisional = mutableMapOf<TrackQuery, Lyrics>()
+
     suspend fun lyricsFor(query: TrackQuery, refresh: Boolean = false): LyricsResult = network.withLock {
+        if (!refresh) local.withLock { provisional[query] }?.let { return@withLock LyricsResult.Found(it, exact = false) }
         val saved = savedFor(query)
         if (saved != null && (saved.lyrics != null || (!refresh && saved.savedAtMs >= retryMissingBefore && clock() - saved.savedAtMs < MISSING_KEPT_MS))) return@withLock resultOf(saved)
         val fetched = source.fetch(query)
+        local.withLock { provisional.remove(query) }
         when (fetched) {
-            is LyricsResult.Found -> keep(query, Saved(fetched.lyrics, clock(), offsetMs = saved?.offsetMs ?: 0))
+            is LyricsResult.Found -> if (!fetched.exact) local.withLock { provisional[query] = fetched.lyrics } else keep(query, Saved(fetched.lyrics, clock(), offsetMs = saved?.offsetMs ?: 0))
             LyricsResult.NotFound -> keep(query, Saved(null, clock(), offsetMs = saved?.offsetMs ?: 0))
             is LyricsResult.Failed -> Unit
         }

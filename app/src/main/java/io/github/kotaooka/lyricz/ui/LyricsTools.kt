@@ -167,7 +167,7 @@ fun TimingPanel(offsetMs: Long, onShift: (Long) -> Unit, onReset: () -> Unit, on
 }
 
 fun orderCandidates(candidates: List<Candidate>, durationMs: Long?): List<Candidate> {
-    val wanted = durationMs ?: return candidates
+    val wanted = durationMs?.takeIf { it > 0 } ?: return candidates
     return candidates.sortedBy { candidate -> candidate.durationMs?.let { abs(it - wanted) } ?: Long.MAX_VALUE }
 }
 

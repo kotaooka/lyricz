@@ -59,7 +59,7 @@ data class SearchUi(val text: String = "", val status: Status = Status.Idle) {
     }
 }
 
-enum class Notice { SeekUnsupported }
+enum class Notice { SeekUnsupported, OtherLength }
 
 interface SeekMemory {
     val blocked: Flow<Set<String>>
@@ -271,9 +271,11 @@ class LyricsViewModel(
         seekCheckJob?.cancel()
         _state.update { it.copy(content = Content.Loading, translation = Translation.Off, offsetMs = 0, search = null, notice = null) }
         loadJob = viewModelScope.launch {
-            val content = contentOf(repository.lyricsFor(query, refresh))
+            val result = repository.lyricsFor(query, refresh)
+            val content = contentOf(result)
             val offset = repository.offsetFor(query)
             _state.update { it.copy(content = content, offsetMs = offset) }
+            if (result is LyricsResult.Found && !result.exact) showNotice(Notice.OtherLength)
             if (translationWanted) translateCurrent()
         }
     }
