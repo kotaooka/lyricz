@@ -62,6 +62,7 @@ import kotlin.math.abs
 @Composable
 fun MoreMenu(
     showTiming: Boolean,
+    onCopy: (() -> Unit)?,
     onFindOther: () -> Unit,
     onTiming: () -> Unit,
     onBrowser: () -> Unit,
@@ -74,6 +75,16 @@ fun MoreMenu(
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more), tint = MaterialTheme.colorScheme.onBackground)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onCopy != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.copy_lyrics)) },
+                    onClick = {
+                        open = false
+                        onCopy()
+                    },
+                    modifier = Modifier.testTag("menu_copy"),
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.find_other)) },
                 onClick = {

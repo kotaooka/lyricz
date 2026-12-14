@@ -37,6 +37,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import io.github.kotaooka.lyricz.lyrics.Candidate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -340,10 +343,25 @@ private fun LyricRow(text: String, translation: String?, distance: Int?, onTap: 
     )
     val barWidth = with(LocalDensity.current) { 4.dp.toPx() }
     val seekLabel = stringResource(R.string.line_seek)
+    val copyLabel = stringResource(R.string.line_copy)
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val copied = LyricsCopy.line(text, translation)
     Column(
         Modifier
             .fillMaxWidth()
-            .then(if (onTap != null) Modifier.clickable(onClickLabel = seekLabel, onClick = onTap) else Modifier)
+            .combinedClickable(
+                enabled = onTap != null || copied != null,
+                onClickLabel = if (onTap != null) seekLabel else null,
+                onLongClickLabel = if (copied != null) copyLabel else null,
+                onLongClick = copied?.let {
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        copyText(context, it)
+                    }
+                },
+                onClick = { onTap?.invoke() },
+            )
             .padding(horizontal = 28.dp)
             .drawBehind {
                 if (barAlpha > 0f) {
@@ -487,6 +505,7 @@ private fun ControlBar(
                 }
                 MoreMenu(
                     showTiming = synced,
+                    onCopy = copyAll(state)?.let { text -> { copyText(context, text) } },
                     onFindOther = onOpenSearch,
                     onTiming = { showTiming = true },
                     onBrowser = { openSearch(context, track) },
@@ -646,4 +665,13 @@ fun openUrl(context: Context, url: String) {
     } catch (e: ActivityNotFoundException) {
         android.widget.Toast.makeText(context, url, android.widget.Toast.LENGTH_LONG).show()
     }
+}
+
+private fun copyAll(state: LyricsUiState): String? {
+    val texts = when (val content = state.content) {
+        is Content.Synced -> content.lines.map { it.text }
+        is Content.Plain -> content.lines
+        else -> return null
+    }
+    return LyricsCopy.all(texts, (state.translation as? Translation.Shown)?.lines).ifBlank { null }
 }
