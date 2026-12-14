@@ -31,6 +31,13 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/Theme.Lyricz.Sheet" />
+        <activity
+            android:name=".overlay.FloatingActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Lyricz.Invisible" />
 
         <service
             android:name=".nowplaying.MediaListener"

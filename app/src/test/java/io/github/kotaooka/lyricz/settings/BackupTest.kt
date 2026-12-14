@@ -24,6 +24,7 @@ class BackupTest {
         textSize = LyricsTextSize.Huge,
         romanize = false,
         seekBlocked = setOf("com.qobuz.music"),
+        tileOpensFloating = true,
     )
 
     @Test

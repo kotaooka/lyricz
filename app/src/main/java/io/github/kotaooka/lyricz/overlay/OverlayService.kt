@@ -28,6 +28,7 @@ import io.github.kotaooka.lyricz.LyriczApp
 import io.github.kotaooka.lyricz.MainActivity
 import io.github.kotaooka.lyricz.R
 import io.github.kotaooka.lyricz.lyricsViewModelFactory
+import io.github.kotaooka.lyricz.tile.LyricsTileService
 import io.github.kotaooka.lyricz.ui.LyricsViewModel
 import io.github.kotaooka.lyricz.ui.theme.LyriczTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,6 +106,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         windowManager.addView(compose, params)
         view = compose
         _running.value = true
+        LyricsTileService.refresh(this)
     }
 
     private fun moveBy(dy: Float) {
@@ -148,6 +150,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         view = null
         (application as LyriczApp).shared.release()
         _running.value = false
+        LyricsTileService.refresh(this)
         super.onDestroy()
     }
 

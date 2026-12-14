@@ -60,6 +60,7 @@ fun SettingsScreen(
     onClearSeekBlocked: () -> Unit = {},
     onTextSize: (LyricsTextSize) -> Unit = {},
     onRomanize: (Boolean) -> Unit = {},
+    onTileFloating: (Boolean) -> Unit = {},
     onExport: (Uri) -> Unit = {},
     onImport: (Uri) -> Unit = {},
 ) {
@@ -84,6 +85,7 @@ fun SettingsScreen(
             SwitchRow(stringResource(R.string.keep_screen_on), stringResource(R.string.keep_screen_on_body), settings.keepScreenOn, onKeepScreenOn)
             SwitchRow(stringResource(R.string.translate_default), stringResource(R.string.translate_default_body), settings.translateByDefault, onTranslateByDefault)
             SwitchRow(stringResource(R.string.romanize), stringResource(R.string.romanize_body), settings.romanize, onRomanize)
+            SwitchRow(stringResource(R.string.tile_floating), stringResource(R.string.tile_floating_body), settings.tileOpensFloating, onTileFloating)
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 OutlinedButton(onClick = onDeleteModels, modifier = Modifier.heightIn(min = 44.dp).testTag("delete_models")) { Text(stringResource(R.string.delete_models), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
             }

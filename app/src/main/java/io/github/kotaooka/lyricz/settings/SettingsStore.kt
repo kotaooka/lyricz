@@ -28,6 +28,7 @@ data class Settings(
     val seekBlocked: Set<String> = emptySet(),
     val textSize: LyricsTextSize = LyricsTextSize.Standard,
     val romanize: Boolean = true,
+    val tileOpensFloating: Boolean = false,
 )
 
 class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekMemory {
@@ -39,6 +40,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
     private val seekBlockedKey = stringSetPreferencesKey("seek_blocked")
     private val textSizeKey = stringPreferencesKey("text_size")
     private val romanizeKey = booleanPreferencesKey("romanize")
+    private val tileFloatingKey = booleanPreferencesKey("tile_opens_floating")
 
     val settings: StateFlow<Settings> = context.dataStore.data
         .map(::toSettings)
@@ -53,6 +55,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
         seekBlocked = prefs[seekBlockedKey] ?: emptySet(),
         textSize = LyricsTextSize.of(prefs[textSizeKey]),
         romanize = prefs[romanizeKey] ?: true,
+        tileOpensFloating = prefs[tileFloatingKey] ?: false,
     )
 
     suspend fun load(): Settings = toSettings(context.dataStore.data.first())
@@ -90,8 +93,12 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
         context.dataStore.edit { it[romanizeKey] = value }
     }
 
+    suspend fun setTileOpensFloating(value: Boolean) {
+        context.dataStore.edit { it[tileFloatingKey] = value }
+    }
+
     suspend fun backupSettings(): BackupSettings = load().let {
-        BackupSettings(it.keepScreenOn, it.translateByDefault, it.autoUpdateCheck, it.textSize, it.romanize, it.seekBlocked)
+        BackupSettings(it.keepScreenOn, it.translateByDefault, it.autoUpdateCheck, it.textSize, it.romanize, it.seekBlocked, it.tileOpensFloating)
     }
 
     suspend fun restore(value: BackupSettings) {
@@ -102,6 +109,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
             it[textSizeKey] = value.textSize.key
             it[romanizeKey] = value.romanize
             it[seekBlockedKey] = value.seekBlocked
+            it[tileFloatingKey] = value.tileOpensFloating
         }
     }
 

@@ -112,6 +112,9 @@
     <string name="floating_guide_switch">Allow display over other apps</string>
     <string name="floating_guide_open">Open settings</string>
     <string name="floating_guide_cancel">Not now</string>
+    <string name="floating_chip">Float</string>
+    <string name="tile_floating">Tile opens the floating window</string>
+    <string name="tile_floating_body">The Quick Settings tile opens the floating window instead of the sheet. Tap it again while the floating window is open to close it</string>
     <string name="floating_no_settings">This phone cannot open the permission screen. In your phone\'s Settings, open Apps &gt; Lyricz and turn on "Display over other apps"</string>
     <string name="floating_idle">Waiting for a song to play</string>
     <string name="floating_no_timing">These lyrics have no timing. Tap to read them in the app</string>

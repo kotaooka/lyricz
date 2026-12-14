@@ -57,13 +57,17 @@ import io.github.kotaooka.lyricz.R
 val LocalFloatingStarter = staticCompositionLocalOf<() -> Unit> { {} }
 
 @Composable
-fun rememberFloatingStarter(): () -> Unit {
+fun rememberFloatingStarter(onStarted: () -> Unit = {}, onCancelled: () -> Unit = {}): () -> Unit {
     val context = LocalContext.current
+    val started by rememberUpdatedState(onStarted)
+    val cancelled by rememberUpdatedState(onCancelled)
+    val begin = {
+        OverlayService.start(context)
+        started()
+    }
     var guide by rememberSaveable { mutableStateOf(false) }
     var waiting by rememberSaveable { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        OverlayService.start(context)
-    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { begin() }
     val proceed = {
         when (nextStep(context)) {
             FloatingStep.Guide -> guide = true
@@ -71,7 +75,7 @@ fun rememberFloatingStarter(): () -> Unit {
                 markAsked(context)
                 ask.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-            FloatingStep.Start -> OverlayService.start(context)
+            FloatingStep.Start -> begin()
         }
     }
     val latest by rememberUpdatedState(proceed)
@@ -80,7 +84,7 @@ fun rememberFloatingStarter(): () -> Unit {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME && waiting) {
                 waiting = false
-                if (Settings.canDrawOverlays(context)) latest()
+                if (Settings.canDrawOverlays(context)) latest() else cancelled()
             }
         }
         owner.lifecycle.addObserver(observer)
@@ -95,10 +99,14 @@ fun rememberFloatingStarter(): () -> Unit {
                     true
                 } catch (e: ActivityNotFoundException) {
                     Toast.makeText(context, R.string.floating_no_settings, Toast.LENGTH_LONG).show()
+                    cancelled()
                     false
                 }
             },
-            onDismiss = { guide = false },
+            onDismiss = {
+                guide = false
+                cancelled()
+            },
         )
     }
     return proceed
