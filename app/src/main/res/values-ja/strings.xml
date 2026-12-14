@@ -111,6 +111,7 @@
     <string name="floating_guide_switch">他のアプリの上に重ねて表示できるようにする</string>
     <string name="floating_guide_open">設定を開く</string>
     <string name="floating_guide_cancel">やめる</string>
+    <string name="floating_no_settings">この端末では許可の画面を開けません。端末の設定の「アプリ」から Lyricz の「他のアプリの上に重ねて表示」をオンにしてください</string>
     <string name="floating_idle">曲の再生を待っています</string>
     <string name="floating_no_timing">この歌詞には時刻が付いていません。タップしてアプリで読めます</string>
     <string name="floating_failed">歌詞を取得できませんでした</string>

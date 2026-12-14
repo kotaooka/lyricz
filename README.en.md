@@ -85,7 +85,7 @@ adb install -r lyricz-vX.Y.Z.apk
 - Only songs on LRCLIB have lyrics, and some have no timing
 - If the title or artist is written differently from LRCLIB, the song may not be found. Lyricz retries without notes such as brackets, "- Remaster" and "feat."; if that fails, use "Find other lyrics"
 - Translations are machine translations; metaphors and wordplay can be off
-- Each line is checked for its own language only if it has three or more words. Shorter lines are treated as the language of the whole song, so in mixed lyrics their translation can be off
+- Each line is checked for its own language only if it has three or more words, and a language found this way is used only when it appears on two or more lines. Shorter lines, and a single line in another language, are treated as the language of the whole song, so their translation can be off
 - The first translation from each language downloads a model of about 30 MB
 - Play/pause and previous/next are sent as media buttons. Qobuz does not accept seeking from other apps, so tapping the bar or a line does not seek in Qobuz (Lyricz tells you once and then shows the bar as position only. Lyricz remembers such apps and turns seeking off from the start next time)
 - While the floating window is open, Lyricz appears under Android's "Active apps" (and in notifications on phones where notifications are allowed)

@@ -38,6 +38,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import io.github.kotaooka.lyricz.overlay.LocalFloatingStarter
+import io.github.kotaooka.lyricz.overlay.rememberFloatingStarter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import io.github.kotaooka.lyricz.lyrics.Candidate
@@ -133,46 +139,48 @@ fun LyricsScreen(
     modifier: Modifier = Modifier,
 ) {
     val track = state.track
-    Box(modifier.fillMaxSize()) {
-        Backdrop(track?.artwork)
-        Column(Modifier.fillMaxSize()) {
-            TrackBar(track, onOpenSettings, compact)
-            banner?.invoke()
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (state.screen) {
-                    Screen.Idle -> Message(stringResource(R.string.idle_title), stringResource(R.string.idle_body))
-                    Screen.NeedsAccess -> Message(stringResource(R.string.idle_title), stringResource(R.string.access_short))
-                    Screen.Track -> CompositionLocalProvider(LocalLyricsTextSize provides textSize, LocalRomanize provides romanize) {
-                        Body(state, onRetry, onSeekLine, onOpenSearch)
+    CompositionLocalProvider(LocalFloatingStarter provides rememberFloatingStarter()) {
+        Box(modifier.fillMaxSize()) {
+            Backdrop(track?.artwork)
+            Column(Modifier.fillMaxSize()) {
+                TrackBar(track, onOpenSettings, compact)
+                banner?.invoke()
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (state.screen) {
+                        Screen.Idle -> Message(stringResource(R.string.idle_title), stringResource(R.string.idle_body))
+                        Screen.NeedsAccess -> Message(stringResource(R.string.idle_title), stringResource(R.string.access_short))
+                        Screen.Track -> CompositionLocalProvider(LocalLyricsTextSize provides textSize, LocalRomanize provides romanize) {
+                            Body(state, onRetry, onSeekLine, onOpenSearch)
+                        }
+                    }
+                    if (state.notice == Notice.SeekUnsupported) {
+                        LaunchedEffect(state.noticeId) {
+                            delay(6_000)
+                            onClearNotice()
+                        }
+                        Text(
+                            stringResource(R.string.seek_unsupported),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(horizontal = 20.dp, vertical = 12.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .clickable(onClick = onClearNotice)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .testTag("notice"),
+                        )
                     }
                 }
-                if (state.notice == Notice.SeekUnsupported) {
-                    LaunchedEffect(state.noticeId) {
-                        delay(6_000)
-                        onClearNotice()
-                    }
-                    Text(
-                        stringResource(R.string.seek_unsupported),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = 20.dp, vertical = 12.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable(onClick = onClearNotice)
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                            .testTag("notice"),
-                    )
+                if (state.screen == Screen.Track && track != null) {
+                    ControlBar(state, track, onToggleTranslation, onToggleSync, onControl, onSeek, onShiftOffset, onResetOffset, onOpenSearch, compact)
                 }
             }
-            if (state.screen == Screen.Track && track != null) {
-                ControlBar(state, track, onToggleTranslation, onToggleSync, onControl, onSeek, onShiftOffset, onResetOffset, onOpenSearch, compact)
+            val search = state.search
+            if (search != null && state.screen == Screen.Track) {
+                SearchSheet(search, track?.durationMs, onSearch, onChoose, onCloseSearch)
             }
-        }
-        val search = state.search
-        if (search != null && state.screen == Screen.Track) {
-            SearchSheet(search, track?.durationMs, onSearch, onChoose, onCloseSearch)
         }
     }
 }
@@ -350,17 +358,24 @@ private fun LyricRow(text: String, translation: String?, distance: Int?, onTap: 
     Column(
         Modifier
             .fillMaxWidth()
-            .combinedClickable(
-                enabled = onTap != null || copied != null,
-                onClickLabel = if (onTap != null) seekLabel else null,
-                onLongClickLabel = if (copied != null) copyLabel else null,
-                onLongClick = copied?.let {
-                    {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        copyText(context, it)
-                    }
+            .then(
+                when {
+                    onTap != null -> Modifier.combinedClickable(
+                        onClickLabel = seekLabel,
+                        onLongClickLabel = if (copied != null) copyLabel else null,
+                        onLongClick = copied?.let { text -> { copyLine(haptics, context, text) } },
+                        onClick = onTap,
+                    )
+                    copied != null -> Modifier
+                        .pointerInput(copied) { detectTapGestures(onLongPress = { copyLine(haptics, context, copied) }) }
+                        .semantics {
+                            onLongClick(copyLabel) {
+                                copyLine(haptics, context, copied)
+                                true
+                            }
+                        }
+                    else -> Modifier
                 },
-                onClick = { onTap?.invoke() },
             )
             .padding(horizontal = 28.dp)
             .drawBehind {
@@ -674,4 +689,9 @@ private fun copyAll(state: LyricsUiState): String? {
         else -> return null
     }
     return LyricsCopy.all(texts, (state.translation as? Translation.Shown)?.lines).ifBlank { null }
+}
+
+private fun copyLine(haptics: HapticFeedback, context: android.content.Context, text: String) {
+    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    copyText(context, text)
 }

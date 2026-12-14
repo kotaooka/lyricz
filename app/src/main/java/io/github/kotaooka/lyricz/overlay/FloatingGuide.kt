@@ -1,7 +1,10 @@
 package io.github.kotaooka.lyricz.overlay
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.widget.Toast
+import androidx.compose.runtime.staticCompositionLocalOf
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -51,6 +54,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.kotaooka.lyricz.R
 
+val LocalFloatingStarter = staticCompositionLocalOf<() -> Unit> { {} }
+
 @Composable
 fun rememberFloatingStarter(): () -> Unit {
     val context = LocalContext.current
@@ -85,8 +90,13 @@ fun rememberFloatingStarter(): () -> Unit {
         FloatingGuide(
             onOpen = {
                 guide = false
-                waiting = true
-                context.startActivity(OverlayService.permissionIntent(context))
+                waiting = try {
+                    context.startActivity(OverlayService.permissionIntent(context))
+                    true
+                } catch (e: ActivityNotFoundException) {
+                    Toast.makeText(context, R.string.floating_no_settings, Toast.LENGTH_LONG).show()
+                    false
+                }
             },
             onDismiss = { guide = false },
         )

@@ -194,10 +194,10 @@ class LyricsTranslatorTest {
     fun `訳の先と同じ言語の歌詞でも別の言語の行には訳を付ける`() = runTest {
         val detector = FakeDetector(perLine = { spanishLines[it] }) { "en" }
         val outcome = LyricsTranslator(detector, FakeEngine()).translate(
-            listOf("I will wait for you tonight", "te espero esta noche mi amor"),
+            listOf("I will wait for you tonight", "te espero esta noche mi amor", "bailando bajo la luna"),
             target = "en",
         ) {}
-        assertEquals(TranslationOutcome.Done(listOf("", "[es>en]te espero esta noche mi amor")), outcome)
+        assertEquals(TranslationOutcome.Done(listOf("", "[es>en]te espero esta noche mi amor", "[es>en]bailando bajo la luna")), outcome)
     }
 
     @Test
@@ -205,5 +205,15 @@ class LyricsTranslatorTest {
         val detector = FakeDetector(perLine = { "xx" }) { "en" }
         val outcome = LyricsTranslator(detector, FakeEngine()).translate(listOf("I will wait for you"), target = "ja") {}
         assertEquals(TranslationOutcome.Done(listOf("[en>ja]I will wait for you")), outcome)
+    }
+
+    @Test
+    fun `1行だけ別の言語と判定された行は全体の言語のままにする`() = runTest {
+        val detector = FakeDetector(perLine = { if (it.startsWith("Ooh")) "fr" else "en" }) { "en" }
+        val outcome = LyricsTranslator(detector, FakeEngine()).translate(
+            listOf("I will wait for you tonight", "Ooh la la la", "running through the rain"),
+            target = "en",
+        ) {}
+        assertEquals(TranslationOutcome.AlreadyInTarget, outcome)
     }
 }
