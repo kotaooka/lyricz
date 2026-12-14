@@ -3,6 +3,7 @@ package io.github.kotaooka.lyricz.translate
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
@@ -24,6 +25,7 @@ interface LineTranslator {
 
 interface LanguageDetector {
     suspend fun detect(text: String): String
+    suspend fun detectLine(text: String): String? = null
 }
 
 interface TranslationEngine {
@@ -50,7 +52,7 @@ class LyricsTranslator(
             val hanLanguage = if (hasKana) JAPANESE else detectTogether(filled.filter { byScript[it] == HAN }, lines)
             val sources = filled.associateWith {
                 when (val script = byScript[it]) {
-                    null -> restLanguage
+                    null -> lineLanguage(lines[it], restLanguage)
                     HAN -> hanLanguage
                     else -> script
                 }
@@ -74,6 +76,12 @@ class LyricsTranslator(
         }
     }
 
+    private suspend fun lineLanguage(line: String, overall: String): String {
+        if (WORD.findAll(line).count() < MIN_WORDS) return overall
+        val own = detector.detectLine(line) ?: return overall
+        return if (own != UNKNOWN && engine.supports(own)) own else overall
+    }
+
     private suspend fun detectTogether(indices: List<Int>, lines: List<String>): String =
         if (indices.isEmpty()) UNKNOWN else detector.detect(indices.joinToString("\n") { lines[it] }.take(SAMPLE_LENGTH))
 
@@ -89,6 +97,8 @@ class LyricsTranslator(
 
     private companion object {
         const val SAMPLE_LENGTH = 600
+        const val MIN_WORDS = 3
+        val WORD = Regex("""\p{L}+""")
         const val UNKNOWN = "und"
         const val JAPANESE = "ja"
         const val HAN = "han"
@@ -97,7 +107,18 @@ class LyricsTranslator(
 
 class MlKitDetector : LanguageDetector {
     private val client = LanguageIdentification.getClient()
+    private val strict = LanguageIdentification.getClient(
+        LanguageIdentificationOptions.Builder().setConfidenceThreshold(LINE_CONFIDENCE).build(),
+    )
+
     override suspend fun detect(text: String): String = client.identifyLanguage(text).await()
+
+    override suspend fun detectLine(text: String): String? =
+        strict.identifyLanguage(text).await().takeIf { it != "und" }
+
+    private companion object {
+        const val LINE_CONFIDENCE = 0.7f
+    }
 }
 
 class MlKitEngine : TranslationEngine {

@@ -8,16 +8,24 @@ import org.junit.Test
 import java.util.Locale
 
 class LyricsTranslatorTest {
-    private class FakeDetector(private val answer: (String) -> String) : LanguageDetector {
+    private class FakeDetector(
+        private val perLine: (String) -> String? = { null },
+        private val answer: (String) -> String,
+    ) : LanguageDetector {
         val asked = mutableListOf<String>()
+        val linesAsked = mutableListOf<String>()
         override suspend fun detect(text: String): String {
             asked += text
             return answer(text)
         }
+        override suspend fun detectLine(text: String): String? {
+            linesAsked += text
+            return perLine(text)
+        }
     }
 
     private class FakeEngine(
-        private val supported: Set<String> = setOf("en", "ko", "ja", "fr"),
+        private val supported: Set<String> = setOf("en", "ko", "ja", "fr", "es"),
         private val ready: Boolean = true,
         private val fail: Boolean = false,
     ) : TranslationEngine {
@@ -145,5 +153,57 @@ class LyricsTranslatorTest {
         val outcome = LyricsTranslator(detector, FakeEngine(supported = setOf("en", "zh", "ja"))).translate(listOf("我爱你", "Running tonight"), target = "ja") {}
         assertEquals(TranslationOutcome.Done(listOf("[zh>ja]我爱你", "[en>ja]Running tonight")), outcome)
         assertEquals(listOf("Running tonight", "我爱你"), detector.asked)
+    }
+
+    private val spanishLines = mapOf(
+        "I will wait for you tonight" to "en",
+        "te espero esta noche mi amor" to "es",
+        "bailando bajo la luna" to "es",
+    )
+
+    @Test
+    fun `英語とスペイン語が混ざった歌詞は行ごとに判定してそれぞれの言語から訳す`() = runTest {
+        val detector = FakeDetector(perLine = { spanishLines[it] }) { "en" }
+        val outcome = LyricsTranslator(detector, FakeEngine()).translate(
+            listOf("I will wait for you tonight", "te espero esta noche mi amor", "Oh oh", "bailando bajo la luna"),
+            target = "ja",
+        ) {}
+        assertEquals(
+            TranslationOutcome.Done(
+                listOf("[en>ja]I will wait for you tonight", "[es>ja]te espero esta noche mi amor", "[en>ja]Oh oh", "[es>ja]bailando bajo la luna"),
+            ),
+            outcome,
+        )
+    }
+
+    @Test
+    fun `3語に満たない行は1行ずつ判定せず全体の言語にする`() = runTest {
+        val detector = FakeDetector(perLine = { "es" }) { "en" }
+        LyricsTranslator(detector, FakeEngine()).translate(listOf("Oh oh", "Hola amor", "I will wait for you"), target = "ja") {}
+        assertEquals(listOf("I will wait for you"), detector.linesAsked)
+    }
+
+    @Test
+    fun `1行の判定が確かでない行は全体の言語から訳す`() = runTest {
+        val detector = FakeDetector(perLine = { null }) { "fr" }
+        val outcome = LyricsTranslator(detector, FakeEngine()).translate(listOf("je t'attends sous la pluie"), target = "ja") {}
+        assertEquals(TranslationOutcome.Done(listOf("[fr>ja]je t'attends sous la pluie")), outcome)
+    }
+
+    @Test
+    fun `訳の先と同じ言語の歌詞でも別の言語の行には訳を付ける`() = runTest {
+        val detector = FakeDetector(perLine = { spanishLines[it] }) { "en" }
+        val outcome = LyricsTranslator(detector, FakeEngine()).translate(
+            listOf("I will wait for you tonight", "te espero esta noche mi amor"),
+            target = "en",
+        ) {}
+        assertEquals(TranslationOutcome.Done(listOf("", "[es>en]te espero esta noche mi amor")), outcome)
+    }
+
+    @Test
+    fun `訳せない言語と1行で判定された行は全体の言語のままにする`() = runTest {
+        val detector = FakeDetector(perLine = { "xx" }) { "en" }
+        val outcome = LyricsTranslator(detector, FakeEngine()).translate(listOf("I will wait for you"), target = "ja") {}
+        assertEquals(TranslationOutcome.Done(listOf("[en>ja]I will wait for you")), outcome)
     }
 }
