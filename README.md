@@ -30,7 +30,7 @@
 
 </div>
 
-スクリーンショットの曲（Paper Moons Over Lisbon / The Harbor Lights）は、説明のために作った架空の曲です。
+スクリーンショットの曲（Second-Day Curry / The Leftovers など）は、説明のために作った架空の曲です。
 
 
 ## できること

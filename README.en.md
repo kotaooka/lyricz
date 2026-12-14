@@ -30,7 +30,7 @@ It can translate lyrics on your device. Lyricz is not an official Qobuz app.</p>
 
 </div>
 
-The screenshots in this repository use a made-up song (Paper Moons Over Lisbon / The Harbor Lights).
+The screenshots in this repository use made-up songs (such as Second-Day Curry / The Leftovers).
 
 
 ## Features

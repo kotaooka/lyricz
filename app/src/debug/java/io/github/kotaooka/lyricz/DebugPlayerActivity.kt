@@ -113,12 +113,13 @@ class DebugPlayerActivity : Activity() {
         val c = Canvas(bitmap)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val u = size / 100f
-        c.drawColor(0xFF0F3B44.toInt())
-        p.color = 0xFF0A2A31.toInt(); c.drawRect(0f, 62 * u, size.toFloat(), size.toFloat(), p)
-        p.color = 0xFF134A55.toInt()
-        c.drawPath(Path().apply { moveTo(0f, 70 * u); quadTo(25 * u, 64 * u, 50 * u, 70 * u); quadTo(75 * u, 76 * u, 100 * u, 70 * u); lineTo(100 * u, 100 * u); lineTo(0f, 100 * u); close() }, p)
-        p.color = 0xFFE9873A.toInt(); c.drawCircle(64 * u, 34 * u, 15 * u, p)
-        p.color = 0xFFE9DCC4.toInt(); p.strokeWidth = 0.6f * u; c.drawLine(64 * u, 0f, 64 * u, 19 * u, p)
+        c.drawColor(0xFF2E1F14.toInt())
+        p.color = 0xFFF4EEE4.toInt(); c.drawCircle(50 * u, 54 * u, 36 * u, p)
+        p.color = 0xFFFFFFFF.toInt(); c.drawCircle(42 * u, 50 * u, 20 * u, p)
+        p.color = 0xFFC9781F.toInt()
+        c.drawPath(Path().apply { moveTo(50 * u, 26 * u); quadTo(84 * u, 34 * u, 80 * u, 62 * u); quadTo(70 * u, 84 * u, 44 * u, 82 * u); quadTo(60 * u, 66 * u, 56 * u, 50 * u); quadTo(54 * u, 36 * u, 50 * u, 26 * u); close() }, p)
+        p.color = 0xFFE9873A.toInt(); c.drawCircle(66 * u, 50 * u, 5 * u, p); c.drawCircle(62 * u, 68 * u, 4 * u, p)
+        p.color = 0xFF8A4B14.toInt(); c.drawCircle(72 * u, 60 * u, 3.5f * u, p)
         return bitmap
     }
 
