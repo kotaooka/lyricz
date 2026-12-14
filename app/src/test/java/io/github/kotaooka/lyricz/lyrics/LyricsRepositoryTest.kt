@@ -84,6 +84,18 @@ class LyricsRepositoryTest {
     }
 
     @Test
+    fun `アプリを更新する前に見つからなかった結果は3日たたなくても取り直す`() = runTest {
+        val store = MemoryStore()
+        store.saved[track(1)] = Saved(null, 100)
+        store.saved[track(2)] = Saved(null, 200)
+        val source = FakeSource()
+        val repo = LyricsRepository(source, store, clock = { 300 }, retryMissingBefore = 150)
+        assertEquals(LyricsResult.Found(plain), repo.lyricsFor(track(1)))
+        assertEquals(LyricsResult.NotFound, repo.lyricsFor(track(2)))
+        assertEquals(1, source.asked.size)
+    }
+
+    @Test
     fun `見つからなかった結果は3日のあいだは取りに行かずその後は取り直す`() = runTest {
         val store = MemoryStore()
         store.saved[track(1)] = Saved(null, 0)

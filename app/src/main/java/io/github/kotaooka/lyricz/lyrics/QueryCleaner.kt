@@ -29,14 +29,19 @@ object QueryCleaner {
         return if (foreignArtist(cleaned, artist)) cleaned else "$cleaned $artist".trim()
     }
 
-    private fun foreignArtist(title: String, artist: String): Boolean =
-        artist.isNotBlank() && latin.containsMatchIn(title) && !latin.containsMatchIn(artist)
+    private fun foreignArtist(title: String, artist: String): Boolean {
+        val main = artist(artist)
+        return main.isNotBlank() && latin.containsMatchIn(title) && !latin.containsMatchIn(main)
+    }
+
+    fun isTitleOnly(variant: TrackQuery, original: TrackQuery): Boolean =
+        variant.artist.isEmpty() && original.artist.isNotBlank()
 
     fun variants(query: TrackQuery): List<TrackQuery> {
         val title = title(query.title)
         val candidates = mutableListOf(query.copy(title = title))
         if (query.durationMs != null) candidates += query.copy(title = title, artist = artist(query.artist))
-        if (query.durationMs != null && foreignArtist(title, query.artist)) candidates += query.copy(title = title, artist = "")
+        if ((query.durationMs ?: 0) > 0 && foreignArtist(title, query.artist)) candidates += query.copy(title = title, artist = "")
         return candidates.distinct().filter { it != query }
     }
 }

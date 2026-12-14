@@ -13,6 +13,7 @@ class LyricsRepository(
     private val search: LyricsSearch = LyricsSearch { SearchResult.Found(emptyList()) },
     private val clock: () -> Long = System::currentTimeMillis,
     private val capacity: Int = 50,
+    private val retryMissingBefore: Long = 0,
 ) {
     private val network = Mutex()
     private val local = Mutex()
@@ -23,7 +24,7 @@ class LyricsRepository(
 
     suspend fun lyricsFor(query: TrackQuery): LyricsResult = network.withLock {
         val saved = savedFor(query)
-        if (saved != null && (saved.lyrics != null || clock() - saved.savedAtMs < MISSING_KEPT_MS)) return@withLock resultOf(saved)
+        if (saved != null && (saved.lyrics != null || (saved.savedAtMs >= retryMissingBefore && clock() - saved.savedAtMs < MISSING_KEPT_MS))) return@withLock resultOf(saved)
         val fetched = source.fetch(query)
         when (fetched) {
             is LyricsResult.Found -> keep(query, Saved(fetched.lyrics, clock(), offsetMs = saved?.offsetMs ?: 0))

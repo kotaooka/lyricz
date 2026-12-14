@@ -98,6 +98,17 @@ class QueryCleanerTest {
         assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(q("紙の月", "ハーバー・ライツ")))
         assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(TrackQuery("Paper Moons", "ハーバー・ライツ", null, null)))
         assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(q("Paper Moons", "Harbor ライツ")))
+        assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(TrackQuery("Paper Moons", "ハーバー・ライツ", null, 0)))
+        assertEquals(emptyList<TrackQuery>(), QueryCleaner.variants(q("Paper Moons", "")))
+    }
+
+    @Test
+    fun `主なアーティストにラテン文字が無ければ共演の名前がラテン文字でも曲名だけで探す`() {
+        assertEquals(
+            listOf(q("Paper Moons", "ハーバー・ライツ"), q("Paper Moons", "")),
+            QueryCleaner.variants(q("Paper Moons", "ハーバー・ライツ & Mara Vale")),
+        )
+        assertEquals("Paper Moons", QueryCleaner.searchText("Paper Moons", "ハーバー・ライツ & Mara Vale"))
     }
 
     @Test
