@@ -94,4 +94,29 @@ class FileLyricsStoreTest {
         assertEquals(Saved(synced, 1), store.read(track(1)))
         assertNull(store.read(track(2)))
     }
+
+    @Test
+    fun `書いた曲を曲名つきで一覧できる`() = runTest {
+        val store = FileLyricsStore(folder.newFolder())
+        store.write(track(1), Saved(synced, 1, chosen = true, offsetMs = 500))
+        store.write(track(2), Saved(null, 2))
+        assertEquals(
+            setOf(track(1) to Saved(synced, 1, chosen = true, offsetMs = 500), track(2) to Saved(null, 2)),
+            store.entries().toSet(),
+        )
+    }
+
+    @Test
+    fun `曲名の入っていない古い記録は読んだときに曲名を書き足して一覧に出す`() = runTest {
+        val dir = folder.newFolder()
+        val store = FileLyricsStore(dir)
+        store.write(track(1), Saved(synced, 1))
+        val file = dir.listFiles()!!.single()
+        file.writeText(file.readText().replace(Regex(""","query":\{[^}]*\}"""), ""))
+        assertEquals(emptyList<Pair<TrackQuery, Saved>>(), store.entries())
+        assertEquals(1, store.unnamedCount())
+        store.read(track(1))
+        assertEquals(0, store.unnamedCount())
+        assertEquals(listOf(track(1) to Saved(synced, 1)), store.entries())
+    }
 }

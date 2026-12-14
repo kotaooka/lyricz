@@ -41,6 +41,9 @@ The screenshots in this repository use a made-up song (Paper Moons Over Lisbon /
 - If the timing is off, use "︙" > "Adjust timing" to shift it in 0.5 s steps. If the wrong lyrics appear or none are found, use "︙" > "Find other lyrics" to search LRCLIB and pick a result. Both are saved for each song
 - Lyrics that have been shown once are saved on your device and appear without a connection next time
 - The "Lyrics" Quick Settings tile opens a lyrics sheet over the app you're in. Pull it up a little for full screen, or down to close
+- "︙" > "Show in floating window" floats the current and next lines over other apps. Drag it to move it, tap it to open Lyricz, and tap × to close it
+- Lines in Hangul get a romanized reading underneath (Revised Romanization of Korean; can be turned off in settings)
+- Export saved lyrics, chosen lyrics, timing adjustments and settings to one file, and import it on a new phone
 
 ## Supported apps
 
@@ -68,10 +71,11 @@ adb install -r lyricz-vX.Y.Z.apk
 1. Open Lyricz, tap "Open notification access" and turn on Lyricz. It is used only to read the title, artist and position of the song that is playing
 2. Play a song in your music app and the lyrics appear
 3. To use the tile, open Quick Settings, tap edit (the pencil) and add "Lyrics"
+4. The first time you open the floating window, the "Display over other apps" setting opens. Turn on Lyricz, go back and tap "Show in floating window" again. The floating window mirrors the app and the sheet, so turning on translation or adjusting timing in the app also applies to it
 
 - The bottom bar has play/pause, previous/next and seeking (tap or drag the bar). Turn off "Sync" to scroll the lyrics yourself
 - When no lyrics are found, you can also use "Search in browser" (a web search for the title and artist)
-- Settings: keep the screen on (on by default), translate from the start, delete translation data, check for updates (once a day when you open the app; on by default)
+- Settings: lyrics text size (Small, Default, Large, Huge), keep the screen on (on by default), translate from the start, show Korean romanization (on by default), delete translation data, export and import, clear seek records, check for updates (once a day when you open the app; on by default)
 - The interface is in English and Japanese. If your device (or the app's own language setting) is Japanese, the app shows Japanese and translates into Japanese; otherwise it shows English and translates into English
 
 ## Limitations
@@ -80,7 +84,10 @@ adb install -r lyricz-vX.Y.Z.apk
 - If the title or artist is written differently from LRCLIB, the song may not be found. Lyricz retries without notes such as brackets, "- Remaster" and "feat."; if that fails, use "Find other lyrics"
 - Translations are machine translations; metaphors and wordplay can be off
 - The first translation from each language downloads a model of about 30 MB
-- Play/pause and previous/next are sent as media buttons. Qobuz does not accept seeking from other apps, so tapping the bar or a line does not seek in Qobuz (Lyricz tells you once and then shows the bar as position only)
+- Play/pause and previous/next are sent as media buttons. Qobuz does not accept seeking from other apps, so tapping the bar or a line does not seek in Qobuz (Lyricz tells you once and then shows the bar as position only. Lyricz remembers such apps and turns seeking off from the start next time)
+- While the floating window is open, Lyricz appears under Android's "Active apps" (and in notifications on phones where notifications are allowed)
+- Export includes songs played at least once since updating to v1.3.0. Songs saved earlier and not played since cannot be exported, because their titles were not recorded (the export tells you how many)
+- Korean romanization follows spelling rules. Words whose pronunciation depends on word boundaries or how they are formed (such as compounds) may differ from the actual pronunciation
 
 ## What is sent
 
@@ -91,7 +98,7 @@ adb install -r lyricz-vX.Y.Z.apk
 | Search words (title, artist) | Your browser (Google Search) | Only when you tap "Search in browser" |
 | App name and version (User-Agent) | GitHub (api.github.com) | To check for a new version: once a day when you open the app, and when you tap "Check for updates". Automatic checks can be turned off |
 
-No analytics or crash reports are sent. Only settings are saved.
+No analytics or crash reports are sent. Only settings and the lyrics you have viewed (including chosen lyrics and timing adjustments) are saved on your device; no playback history is kept. Exported files are saved where you choose and are not sent anywhere.
 
 ## License
 

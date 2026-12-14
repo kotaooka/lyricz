@@ -1,5 +1,10 @@
 package io.github.kotaooka.lyricz.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import java.time.LocalDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -24,6 +29,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +57,15 @@ fun SettingsScreen(
     onAutoUpdateCheck: (Boolean) -> Unit,
     onCheckUpdate: () -> Unit,
     onDeleteModels: () -> Unit,
+    onClearSeekBlocked: () -> Unit = {},
+    onTextSize: (LyricsTextSize) -> Unit = {},
+    onRomanize: (Boolean) -> Unit = {},
+    onExport: (Uri) -> Unit = {},
+    onImport: (Uri) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let(onExport) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImport) }
     Column(
         Modifier
             .fillMaxSize()
@@ -64,10 +80,32 @@ fun SettingsScreen(
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
         }
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            TextSizeRow(settings.textSize, onTextSize)
             SwitchRow(stringResource(R.string.keep_screen_on), stringResource(R.string.keep_screen_on_body), settings.keepScreenOn, onKeepScreenOn)
             SwitchRow(stringResource(R.string.translate_default), stringResource(R.string.translate_default_body), settings.translateByDefault, onTranslateByDefault)
+            SwitchRow(stringResource(R.string.romanize), stringResource(R.string.romanize_body), settings.romanize, onRomanize)
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 OutlinedButton(onClick = onDeleteModels, modifier = Modifier.heightIn(min = 44.dp).testTag("delete_models")) { Text(stringResource(R.string.delete_models), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
+            }
+            if (settings.seekBlocked.isNotEmpty()) {
+                InfoRow(stringResource(R.string.seek_blocked_title), stringResource(R.string.seek_blocked_body, settings.seekBlocked.sorted().joinToString(stringResource(R.string.list_separator))))
+                Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                    OutlinedButton(onClick = onClearSeekBlocked, modifier = Modifier.heightIn(min = 44.dp).testTag("clear_seek_blocked")) {
+                        Text(stringResource(R.string.seek_blocked_clear), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
+                    }
+                }
+            }
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            InfoRow(stringResource(R.string.backup_title), stringResource(R.string.backup_body))
+            Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = { exportLauncher.launch("lyricz-backup-${LocalDate.now()}.json") },
+                    modifier = Modifier.heightIn(min = 44.dp).testTag("export"),
+                ) { Text(stringResource(R.string.backup_export), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    modifier = Modifier.heightIn(min = 44.dp).testTag("import"),
+                ) { Text(stringResource(R.string.backup_import), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
             }
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             InfoRow(stringResource(R.string.version), "v$versionName")
@@ -88,6 +126,34 @@ fun SettingsScreen(
             InfoRow(stringResource(R.string.about_title), stringResource(R.string.about_body))
             InfoRow(stringResource(R.string.licenses_title), stringResource(R.string.licenses_body)) {
                 openUrl(context, "${LyriczApp.REPOSITORY_URL}/blob/main/docs/licenses.md")
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TextSizeRow(selected: LyricsTextSize, onSelect: (LyricsTextSize) -> Unit) {
+    val labels = mapOf(
+        LyricsTextSize.Small to R.string.text_size_small,
+        LyricsTextSize.Standard to R.string.text_size_standard,
+        LyricsTextSize.Large to R.string.text_size_large,
+        LyricsTextSize.Huge to R.string.text_size_huge,
+    )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
+        Text(stringResource(R.string.text_size), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp).testTag("text_size")) {
+            LyricsTextSize.entries.forEachIndexed { index, size ->
+                SegmentedButton(
+                    selected = size == selected,
+                    onClick = { onSelect(size) },
+                    shape = SegmentedButtonDefaults.itemShape(index, LyricsTextSize.entries.size),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = MaterialTheme.colorScheme.primary,
+                        activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    icon = {},
+                ) { Text(stringResource(labels.getValue(size)), style = MaterialTheme.typography.labelLarge) }
             }
         }
     }

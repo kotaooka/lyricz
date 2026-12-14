@@ -19,6 +19,7 @@ import io.github.kotaooka.lyricz.translate.TranslationOutcome
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -99,6 +100,13 @@ class LyricsViewModelTest {
     private val searches = mutableListOf<String>()
     private var searchResult: SearchResult = SearchResult.Found(listOf(candidate))
 
+    private val seekMemory = object : SeekMemory {
+        override val blocked = MutableStateFlow(emptySet<String>())
+        override suspend fun block(packageName: String) {
+            blocked.value = blocked.value + packageName
+        }
+    }
+
     private fun viewModel() = LyricsViewModel(
         feed,
         LyricsRepository(source, store, search = { searches += it; searchResult }),
@@ -106,6 +114,7 @@ class LyricsViewModelTest {
         defaultTranslation,
         { target },
         { dispatcher.scheduler.currentTime },
+        seekMemory,
     )
 
     private fun song(title: String = "Paper Moons Over Lisbon", position: Long = 60_000) = NowPlaying(
@@ -512,5 +521,67 @@ class LyricsViewModelTest {
         play(song("Paper Moons (feat. Mara Vale)").copy(artist = "The Harbor Lights, Mara Vale"))
         vm.openSearch()
         assertEquals("Paper Moons The Harbor Lights, Mara Vale", vm.state.value.search?.text)
+    }
+
+    @Test
+    fun `シークできないと覚えているアプリでは最初からシークを止める`() = runTest(dispatcher) {
+        seekMemory.blocked.value = setOf("com.qobuz.music")
+        val vm = viewModel()
+        play(song())
+        assertEquals(true, vm.state.value.seekUnsupported)
+        vm.seekToLine(0)
+        assertEquals(emptyList<PlayerCommand>(), feed.sent)
+        assertEquals(Notice.SeekUnsupported, vm.state.value.notice)
+    }
+
+    @Test
+    fun `シークできないと分かったアプリを覚える`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        repeat(2) {
+            vm.seekToLine(0)
+            advanceTimeBy(4_000)
+        }
+        assertEquals(setOf("com.qobuz.music"), seekMemory.blocked.value)
+    }
+
+    @Test
+    fun `記録が同じまま流れ直しても数えたシークの失敗は消さない`() = runTest(dispatcher) {
+        val repeating = object : SeekMemory {
+            val flow = MutableSharedFlow<Set<String>>(replay = 1)
+            override val blocked = flow
+            override suspend fun block(packageName: String) {
+                flow.emit(setOf(packageName))
+            }
+        }
+        repeating.flow.emit(emptySet())
+        val vm = LyricsViewModel(
+            feed,
+            LyricsRepository(source, store, search = { searchResult }),
+            translator,
+            defaultTranslation,
+            { target },
+            { dispatcher.scheduler.currentTime },
+            repeating,
+        )
+        play(song())
+        vm.seekToLine(0)
+        advanceTimeBy(4_000)
+        repeating.flow.emit(emptySet())
+        vm.seekToLine(0)
+        advanceTimeBy(4_000)
+        assertEquals(setOf("com.qobuz.music"), repeating.flow.replayCache.single())
+    }
+
+    @Test
+    fun `記録が消えたらまたシークを送る`() = runTest(dispatcher) {
+        seekMemory.blocked.value = setOf("com.qobuz.music")
+        val vm = viewModel()
+        play(song())
+        seekMemory.blocked.value = emptySet()
+        advanceUntilIdle()
+        assertEquals(false, vm.state.value.seekUnsupported)
+        vm.seekToLine(0)
+        assertEquals(1, feed.sent.filterIsInstance<PlayerCommand.SeekTo>().size)
     }
 }

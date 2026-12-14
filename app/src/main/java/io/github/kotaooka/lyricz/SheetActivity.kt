@@ -56,13 +56,19 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 class SheetActivity : ComponentActivity() {
+    override fun onDestroy() {
+        (application as LyriczApp).shared.release()
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as LyriczApp
+        app.shared.acquire()
         setContent {
             LyriczTheme {
-                val vm: LyricsViewModel = viewModel(factory = lyricsViewModelFactory(app))
+                val vm: LyricsViewModel = viewModel(viewModelStoreOwner = app.shared, factory = lyricsViewModelFactory(app))
                 val state by vm.state.collectAsStateWithLifecycle()
                 val settings by app.settings.settings.collectAsStateWithLifecycle()
                 KeepScreenOn(settings.keepScreenOn && state.screen == Screen.Track)
@@ -156,6 +162,8 @@ class SheetActivity : ComponentActivity() {
                             onChoose = vm::choose,
                             onCloseSearch = vm::closeSearch,
                             onClearNotice = vm::clearNotice,
+                            textSize = settings.textSize,
+                            romanize = settings.romanize,
                             onOpenSettings = {
                                 startActivity(
                                     Intent(this@SheetActivity, MainActivity::class.java)

@@ -145,4 +145,22 @@ class LyricsRepositoryTest {
         assertEquals(listOf(SearchResult.Found(found), SearchResult.Found(found)), results)
         assertEquals(1, search.maxRunning)
     }
+
+    @Test
+    fun `読み込んだ歌詞は通信せずに出し、書き出すと同じものが出る`() = runTest {
+        val source = FakeSource()
+        val saved = mutableMapOf<TrackQuery, Saved>()
+        val store = object : LyricsStore {
+            override suspend fun read(query: TrackQuery) = saved[query]
+            override suspend fun write(query: TrackQuery, value: Saved) { saved[query] = value }
+            override suspend fun entries() = saved.toList()
+        }
+        val repo = LyricsRepository(source, store)
+        val chosen = Saved(Lyrics.Plain(listOf("chosen")), 1, chosen = true, offsetMs = 1_500)
+        repo.importAll(listOf(track(1) to chosen))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("chosen"))), repo.lyricsFor(track(1)))
+        assertEquals(1_500, repo.offsetFor(track(1)))
+        assertEquals(0, source.asked.size)
+        assertEquals(listOf(track(1) to chosen), repo.exportAll())
+    }
 }

@@ -52,6 +52,9 @@ class LyriczApp : Application() {
         )
     }
 
+    val backups by lazy { io.github.kotaooka.lyricz.settings.BackupFiles(contentResolver, settings, repository) }
+    val shared by lazy { io.github.kotaooka.lyricz.ui.SharedViewModels(kotlinx.coroutines.MainScope()) }
+
     override fun onCreate() {
         super.onCreate()
         settings

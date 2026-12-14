@@ -29,18 +29,26 @@ import io.github.kotaooka.lyricz.ui.Screen
 import io.github.kotaooka.lyricz.ui.SettingsScreen
 import io.github.kotaooka.lyricz.ui.theme.LyriczTheme
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
 class MainActivity : ComponentActivity() {
     private val settingsRequested = mutableStateOf(false)
+
+    override fun onDestroy() {
+        (application as LyriczApp).shared.release()
+        super.onDestroy()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settingsRequested.value = intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)
         enableEdgeToEdge()
         val app = application as LyriczApp
+        app.shared.acquire()
         setContent {
             LyriczTheme {
-                val vm: LyricsViewModel = viewModel(factory = lyricsViewModelFactory(app))
+                val vm: LyricsViewModel = viewModel(viewModelStoreOwner = app.shared, factory = lyricsViewModelFactory(app))
                 val state by vm.state.collectAsStateWithLifecycle()
                 val settings by app.settings.settings.collectAsStateWithLifecycle()
                 var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -74,6 +82,11 @@ class MainActivity : ComponentActivity() {
                                 app.appScope.launch { app.translationEngine.deleteModels() }
                                 Toast.makeText(this, R.string.models_deleted, Toast.LENGTH_SHORT).show()
                             },
+                            onClearSeekBlocked = { app.appScope.launch { app.settings.clearSeekBlocked() } },
+                            onTextSize = { app.appScope.launch { app.settings.setTextSize(it) } },
+                            onRomanize = { app.appScope.launch { app.settings.setRomanize(it) } },
+                            onExport = { uri -> app.appScope.launch { app.showBackupOutcome(app.backups.export(uri)) } },
+                            onImport = { uri -> app.appScope.launch { app.showBackupOutcome(app.backups.import(uri)) } },
                         )
                     }
                     state.screen == Screen.NeedsAccess -> PermissionScreen()
@@ -92,6 +105,8 @@ class MainActivity : ComponentActivity() {
                         onChoose = vm::choose,
                         onCloseSearch = vm::closeSearch,
                         onClearNotice = vm::clearNotice,
+                        textSize = settings.textSize,
+                        romanize = settings.romanize,
                         onOpenSettings = { showSettings = true },
                         banner = banner?.let { release ->
                             {
@@ -118,6 +133,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private suspend fun LyriczApp.showBackupOutcome(outcome: io.github.kotaooka.lyricz.settings.BackupFiles.Outcome) {
+    val text = when (outcome) {
+        is io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.Exported -> getString(R.string.backup_exported, outcome.tracks) +
+            if (outcome.skipped > 0) "\n" + getString(R.string.backup_skipped, outcome.skipped) else ""
+        is io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.Imported -> getString(R.string.backup_imported, outcome.tracks)
+        io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.TooNew -> getString(R.string.backup_too_new)
+        io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.Unreadable -> getString(R.string.backup_unreadable)
+        io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.Failed -> getString(R.string.backup_failed)
+    }
+    withContext(Dispatchers.Main) { Toast.makeText(this@showBackupOutcome, text, Toast.LENGTH_LONG).show() }
+}
+
 const val EXTRA_OPEN_SETTINGS = "io.github.kotaooka.lyricz.OPEN_SETTINGS"
 
 fun lyricsViewModelFactory(app: LyriczApp) = viewModelFactory {
@@ -128,6 +155,7 @@ fun lyricsViewModelFactory(app: LyriczApp) = viewModelFactory {
             translator = app.translator,
             translateByDefault = app.settings.translateByDefault,
             translationTarget = { TranslationTarget.of(java.util.Locale.getDefault()) },
+            seekMemory = app.settings,
         )
     }
 }

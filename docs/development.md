@@ -8,10 +8,11 @@
 |---|---|
 | `lyrics/` | LRC の解析（`LrcParser`）、今の行の選び方（`LineLocator`）、LRCLIB との通信（`LrclibClient`）、同じ曲を覚えておく（`LyricsRepository`、50 曲まで）、ブラウザ検索の URL（`SearchLink`） |
 | `nowplaying/` | 通知へのアクセス（`MediaListener`）から MediaSession を読み、再生中の曲を `StateFlow` で出す（`NowPlayingSource`）。どのセッションを使うかは `SessionPicker`（Qobuz の再生中 → 他のアプリの再生中 → Qobuz の一時停止中） |
-| `translate/` | ML Kit で言語を判定し、日本語以外を行ごとに訳す（`MlKitTranslator`） |
+| `translate/` | ML Kit で言語を判定し、日本語以外を行ごとに訳す（`MlKitTranslator`）。ハングルのローマ字の読み（`HangulRomanizer`、国立国語院の表記に沿う） |
 | `ui/` | `LyricsViewModel`（画面の状態を 1 つの `StateFlow` に持つ）、歌詞・許可・設定の画面、テーマ |
 | `tile/`・`SheetActivity` | クイック設定のタイルと、その上に開く半分の高さのシート |
-| `settings/` | DataStore に設定を保存する |
+| `settings/` | DataStore に設定を保存する。書き出しと読み込みの JSON（`Backup`、形式の版番号つき）と、ファイルへの読み書き（`BackupFiles`） |
+| `overlay/` | 他のアプリの上の小窓。フォアグラウンドサービス（`OverlayService`、種類は `specialUse`）が `TYPE_APPLICATION_OVERLAY` の窓に Compose を置く。何を出すかは `floatingView` で決める |
 | `src/debug/` | テスト用の再生（`DebugPlayerActivity`）と架空の曲（`DemoSong`）。debug 版では架空の曲名を LRCLIB に送らず、手元の歌詞を返す |
 
 再生位置は MediaSession の「位置・更新時刻・速度」から 100 ms ごとに計算し、時刻の行を二分探索で選ぶ。

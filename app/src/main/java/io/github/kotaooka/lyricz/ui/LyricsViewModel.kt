@@ -61,6 +61,16 @@ data class SearchUi(val text: String = "", val status: Status = Status.Idle) {
 
 enum class Notice { SeekUnsupported }
 
+interface SeekMemory {
+    val blocked: Flow<Set<String>>
+    suspend fun block(packageName: String)
+
+    object None : SeekMemory {
+        override val blocked: Flow<Set<String>> = kotlinx.coroutines.flow.flowOf(emptySet())
+        override suspend fun block(packageName: String) = Unit
+    }
+}
+
 data class LyricsUiState(
     val screen: Screen = Screen.Idle,
     val track: NowPlaying? = null,
@@ -81,6 +91,7 @@ class LyricsViewModel(
     translateByDefault: Flow<Boolean>,
     private val translationTarget: () -> String = { "ja" },
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
+    private val seekMemory: SeekMemory = SeekMemory.None,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LyricsUiState())
     val state: StateFlow<LyricsUiState> = _state.asStateFlow()
@@ -97,6 +108,14 @@ class LyricsViewModel(
     private var searchQuery: TrackQuery? = null
 
     init {
+        viewModelScope.launch {
+            seekMemory.blocked.distinctUntilChanged().collect { remembered ->
+                seekBlocked.clear()
+                seekBlocked += remembered
+                seekMisses.clear()
+                _state.update { it.copy(seekUnsupported = it.track?.packageName in seekBlocked) }
+            }
+        }
         viewModelScope.launch { feed.state.collect(::onFeed) }
         viewModelScope.launch {
             translateByDefault.distinctUntilChanged().collect { wanted ->
@@ -156,6 +175,7 @@ class LyricsViewModel(
             seekMisses[track.packageName] = misses
             if (misses >= SEEK_MISSES_TO_BLOCK) {
                 seekBlocked += track.packageName
+                seekMemory.block(track.packageName)
                 _state.update { it.copy(seekUnsupported = true) }
                 showNotice(Notice.SeekUnsupported)
             }
