@@ -147,10 +147,14 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        val app = application as LyriczApp
-        app.floating.screenHidden()
-        if (!OverlayService.running.value && startsFloating(app)) OverlayService.startOnLeave(this)
+        (application as LyriczApp).floating.screenHidden()
         super.onStop()
+    }
+
+    override fun onPause() {
+        val app = application as LyriczApp
+        if (app.floating.leaving(!OverlayService.running.value && startsFloating(app))) OverlayService.startOnLeave(this)
+        super.onPause()
     }
 
     private fun startsFloating(app: LyriczApp): Boolean {
@@ -166,7 +170,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        (application as LyriczApp).feed.refresh()
+        val app = application as LyriczApp
+        if (app.floating.returned()) OverlayService.stop(this)
+        app.feed.refresh()
     }
 }
 

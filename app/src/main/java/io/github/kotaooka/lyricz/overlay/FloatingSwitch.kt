@@ -9,6 +9,24 @@ class FloatingSwitch {
     val windowShown: StateFlow<Boolean> = _windowShown.asStateFlow()
 
     private var screens = 0
+    private var starting = false
+    private var skip = false
+
+    fun skipNextLeave() {
+        skip = true
+    }
+
+    fun leaving(allowed: Boolean): Boolean {
+        starting = allowed && !skip
+        return starting
+    }
+
+    fun returned(): Boolean {
+        val stop = starting
+        starting = false
+        skip = false
+        return stop
+    }
 
     fun screenShown() {
         screens++
@@ -17,6 +35,7 @@ class FloatingSwitch {
 
     fun screenHidden() {
         screens = (screens - 1).coerceAtLeast(0)
+        starting = false
         _windowShown.value = screens == 0
     }
 

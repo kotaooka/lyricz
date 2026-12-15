@@ -26,6 +26,33 @@ class FloatingSwitchTest {
     }
 
     @Test
+    fun `離れかけて画面が隠れる前に戻ったら始めた小窓を止める`() {
+        val switch = FloatingSwitch()
+        assertEquals(true, switch.leaving(true))
+        assertEquals(true, switch.returned())
+        assertEquals(false, switch.returned())
+    }
+
+    @Test
+    fun `画面が隠れた後に戻ったときは小窓を止めない`() {
+        val switch = FloatingSwitch()
+        switch.screenShown()
+        switch.leaving(true)
+        switch.screenHidden()
+        assertEquals(false, switch.returned())
+    }
+
+    @Test
+    fun `ファイル選びや許可の画面を開くときは一度だけ小窓を始めない`() {
+        val switch = FloatingSwitch()
+        switch.skipNextLeave()
+        assertEquals(false, switch.leaving(true))
+        assertEquals(false, switch.returned())
+        assertEquals(true, switch.leaving(true))
+        assertEquals(false, FloatingSwitch().leaving(false))
+    }
+
+    @Test
     fun `設定がオンで曲があり許可があればアプリを離れたときに小窓を始める`() {
         assertEquals(true, leave())
     }

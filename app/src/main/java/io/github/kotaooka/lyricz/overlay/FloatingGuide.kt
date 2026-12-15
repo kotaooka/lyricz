@@ -52,17 +52,18 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.kotaooka.lyricz.LyriczApp
 import io.github.kotaooka.lyricz.R
 
 val LocalFloatingStarter = staticCompositionLocalOf<() -> Unit> { {} }
 
 @Composable
-fun rememberFloatingStarter(onStarted: () -> Unit = {}, onCancelled: () -> Unit = {}): () -> Unit {
+fun rememberFloatingStarter(opens: Boolean = true, onStarted: () -> Unit = {}, onCancelled: () -> Unit = {}): () -> Unit {
     val context = LocalContext.current
     val started by rememberUpdatedState(onStarted)
     val cancelled by rememberUpdatedState(onCancelled)
     val begin = {
-        OverlayService.start(context)
+        if (opens) OverlayService.start(context)
         started()
     }
     var guide by rememberSaveable { mutableStateOf(false) }
@@ -73,6 +74,7 @@ fun rememberFloatingStarter(onStarted: () -> Unit = {}, onCancelled: () -> Unit 
             FloatingStep.Guide -> guide = true
             FloatingStep.AskNotifications -> {
                 markAsked(context)
+                (context.applicationContext as LyriczApp).floating.skipNextLeave()
                 ask.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             FloatingStep.Start -> begin()

@@ -64,7 +64,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         ServiceCompat.startForeground(
