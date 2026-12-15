@@ -111,6 +111,42 @@ class LyricsRepositoryTest {
         assertEquals(3, source.asked.size)
     }
 
+    private val romanized = Lyrics.Plain(listOf("naengjanggoe karega isseo", "eojeboda oneul deo masisseo", "neoneun naui jeonyeogiya"))
+
+    @Test
+    fun `アプリを更新する前に保存したローマ字の歌詞は一度だけ取り直し選んだ歌詞は変えない`() = runTest {
+        val store = MemoryStore()
+        store.saved[track(1)] = Saved(romanized, 100, offsetMs = 500)
+        store.saved[track(2)] = Saved(romanized, 100, chosen = true)
+        store.saved[track(3)] = Saved(romanized, 200)
+        val source = FakeSource()
+        val repo = LyricsRepository(source, store, clock = { 300 }, retryMissingBefore = 150)
+        assertEquals(LyricsResult.Found(plain), repo.lyricsFor(track(1)))
+        assertEquals(Saved(plain, 300), store.saved[track(1)])
+        assertEquals(LyricsResult.Found(romanized), repo.lyricsFor(track(2)))
+        assertEquals(LyricsResult.Found(romanized), repo.lyricsFor(track(3)))
+        assertEquals(listOf(track(1)), source.asked)
+    }
+
+    @Test
+    fun `取り直せなかったローマ字の歌詞は消さずに使い続ける`() = runTest {
+        val others = listOf(LyricsResult.NotFound, LyricsResult.Found(plain, exact = false), LyricsResult.Found(romanized))
+        for (result in others) {
+            val store = MemoryStore()
+            store.saved[track(1)] = Saved(romanized, 100, offsetMs = 500)
+            val source = FakeSource().also { it.result = result }
+            val repo = LyricsRepository(source, store, clock = { 300 }, retryMissingBefore = 150)
+            repeat(2) { assertEquals(LyricsResult.Found(romanized), repo.lyricsFor(track(1))) }
+            assertEquals(1, source.asked.size)
+            assertEquals(Saved(romanized, 300, offsetMs = 500), store.saved[track(1)])
+        }
+        val store = MemoryStore()
+        store.saved[track(1)] = Saved(romanized, 100, offsetMs = 500)
+        val source = FakeSource().also { it.result = LyricsResult.Failed(LyricsResult.Failed.Reason.Network) }
+        assertEquals(LyricsResult.Found(romanized), LyricsRepository(source, store, clock = { 300 }, retryMissingBefore = 150).lyricsFor(track(1)))
+        assertEquals(Saved(romanized, 100, offsetMs = 500), store.saved[track(1)])
+    }
+
     @Test
     fun `アプリを更新する前に見つからなかった結果は3日たたなくても取り直す`() = runTest {
         val store = MemoryStore()

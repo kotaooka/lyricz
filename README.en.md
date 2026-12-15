@@ -45,6 +45,7 @@ The screenshots in this repository use made-up songs (such as Second-Day Curry /
 - The "Lyrics" Quick Settings tile opens a lyrics sheet over the app you're in. Pull it up a little for full screen, or down to close
 - "Float" in the bottom bar (or "︙" > "Show in floating window") floats the current and next lines over other apps and takes you back to the app you were using. Drag the floating window to move it, tap it to open Lyricz, and tap × to close it
 - Turn on "Tile opens the floating window" in settings to open and close the floating window from the Quick Settings tile
+- When LRCLIB has both a romanized-only version and the original (Hangul or Japanese) lyrics, Lyricz uses the original
 - Lines in Hangul get a romanized reading underneath (Revised Romanization of Korean; can be turned off in settings)
 - Export saved lyrics, chosen lyrics, timing adjustments and settings to one file, and import it on a new phone
 

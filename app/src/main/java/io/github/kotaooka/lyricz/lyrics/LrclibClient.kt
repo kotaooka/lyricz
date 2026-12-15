@@ -46,8 +46,16 @@ class LrclibClient(
             .filter { !QueryCleaner.otherVersion(it.trackName.orEmpty(), query.title) }
             .filter { record -> QueryCleaner.artists(record.artistName.orEmpty()).any { normalized(it) == artist } }
             .sortedWith(compareBy({ normalized(it.trackName.orEmpty()) != raw }, { it.duration?.let { d -> abs(d - wanted) } ?: Double.MAX_VALUE }))
-            .firstNotNullOfOrNull { it.toLyrics()?.withoutTimes() }
+            .let(::bestOf)?.withoutTimes()
     }
+
+    private fun bestOf(records: List<Record>): Lyrics? {
+        val found = records.mapNotNull { it.toLyrics() }
+        return found.firstOrNull()?.let { originalOf(it, found) ?: it }
+    }
+
+    private fun originalOf(lyrics: Lyrics, found: List<Lyrics>): Lyrics? =
+        found.firstOrNull { (lyrics !is Lyrics.Synced || it is Lyrics.Synced) && Romanized.isRomanizationOf(lyrics, it) }
 
     private fun Lyrics.withoutTimes(): Lyrics? = when (this) {
         is Lyrics.Synced -> Lyrics.Plain(lines.map { it.text })
@@ -82,7 +90,13 @@ class LrclibClient(
             .addQueryParameter("duration", duration.toString())
             .build()
         return when (val got = send(getUrl)) {
-            is Reply.Ok -> decodeRecord(got.body)?.let { LyricsResult.Found(it) } ?: search(query, seen)
+            is Reply.Ok -> {
+                val lyrics = decodeRecord(got.body) ?: return search(query, seen)
+                if (!Romanized.suspected(lyrics)) return LyricsResult.Found(lyrics)
+                search(query, seen)
+                val near = seen.filter { it.duration != null && abs(it.duration - duration) <= 2.0 }.mapNotNull { it.toLyrics() }
+                LyricsResult.Found(originalOf(lyrics, near) ?: lyrics)
+            }
             Reply.Missing -> search(query, seen)
             is Reply.Fail -> LyricsResult.Failed(got.reason)
         }
@@ -102,7 +116,7 @@ class LrclibClient(
                     .filter { !it.instrumental && it.duration != null && abs(it.duration - wanted) <= 2.0 }
                     .filter { normalized(QueryCleaner.title(it.trackName.orEmpty())) == title }
                     .sortedBy { abs(it.duration!! - wanted) }
-                    .firstNotNullOfOrNull { it.toLyrics() }
+                    .let(::bestOf)
                     ?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
             }
             Reply.Missing -> LyricsResult.NotFound
@@ -125,7 +139,7 @@ class LrclibClient(
                 seen += records
                 records
                     .filter { wanted == null || it.duration == null || abs(it.duration - wanted) <= 2.0 }
-                    .firstNotNullOfOrNull { it.toLyrics() }
+                    .let(::bestOf)
                     ?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
             }
             Reply.Missing -> LyricsResult.NotFound

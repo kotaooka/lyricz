@@ -27,6 +27,8 @@ class LyricsRepository(
     suspend fun lyricsFor(query: TrackQuery, refresh: Boolean = false): LyricsResult = network.withLock {
         if (!refresh) local.withLock { provisional[query] }?.let { return@withLock LyricsResult.Found(it, exact = false) }
         val saved = savedFor(query)
+        val romanized = saved?.takeIf { it.lyrics != null && !it.chosen && it.savedAtMs < retryMissingBefore && Romanized.suspected(it.lyrics) }
+        if (romanized != null) return@withLock replaceRomanized(query, romanized)
         if (saved != null && (saved.lyrics != null || (!refresh && saved.savedAtMs >= retryMissingBefore && clock() - saved.savedAtMs < MISSING_KEPT_MS))) return@withLock resultOf(saved)
         val fetched = source.fetch(query)
         local.withLock { provisional.remove(query) }
@@ -36,6 +38,15 @@ class LyricsRepository(
             is LyricsResult.Failed -> Unit
         }
         fetched
+    }
+
+    private suspend fun replaceRomanized(query: TrackQuery, saved: Saved): LyricsResult {
+        val fetched = source.fetch(query)
+        if (fetched is LyricsResult.Failed) return resultOf(saved)
+        val better = (fetched as? LyricsResult.Found)?.takeIf { it.exact && it.lyrics != saved.lyrics }
+        val next = if (better != null) Saved(better.lyrics, clock()) else saved.copy(savedAtMs = clock())
+        keep(query, next)
+        return resultOf(next)
     }
 
     suspend fun choose(query: TrackQuery, lyrics: Lyrics) = keep(query, Saved(lyrics, clock(), chosen = true))
