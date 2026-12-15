@@ -6,6 +6,8 @@ import io.github.kotaooka.lyricz.ui.UpdateBanner
 import io.github.kotaooka.lyricz.translate.TranslationTarget
 import android.content.Intent
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -19,7 +21,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.kotaooka.lyricz.overlay.FloatingSwitch
+import io.github.kotaooka.lyricz.overlay.OverlayService
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -86,6 +91,7 @@ class MainActivity : ComponentActivity() {
                             onClearSeekBlocked = { app.appScope.launch { app.settings.clearSeekBlocked() } },
                             onTextSize = { app.appScope.launch { app.settings.setTextSize(it) } },
                             onRomanize = { app.appScope.launch { app.settings.setRomanize(it) } },
+                            onFloatOnLeave = { app.appScope.launch { app.settings.setFloatOnLeave(it) } },
                             onTileFloating = {
                                 app.appScope.launch {
                                     app.settings.setTileOpensFloating(it)
@@ -135,9 +141,38 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) settingsRequested.value = true
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as LyriczApp).floating.screenShown()
+    }
+
+    override fun onStop() {
+        (application as LyriczApp).floating.screenHidden()
+        super.onStop()
+    }
+
+    override fun onPause() {
+        val app = application as LyriczApp
+        if (app.floating.leaving(!OverlayService.running.value && startsFloating(app))) OverlayService.startOnLeave(this)
+        super.onPause()
+    }
+
+    private fun startsFloating(app: LyriczApp): Boolean {
+        val state = ViewModelProvider(app.shared, lyricsViewModelFactory(app))[LyricsViewModel::class.java].state.value
+        return FloatingSwitch.startsOnLeave(
+            enabled = app.settings.settings.value.floatOnLeave,
+            canDraw = Settings.canDrawOverlays(this),
+            hasTrack = state.screen == Screen.Track && state.track != null,
+            screenOn = getSystemService(PowerManager::class.java).isInteractive,
+            rotating = isChangingConfigurations,
+        )
+    }
+
     override fun onResume() {
         super.onResume()
-        (application as LyriczApp).feed.refresh()
+        val app = application as LyriczApp
+        if (app.floating.returned()) OverlayService.stop(this)
+        app.feed.refresh()
     }
 }
 

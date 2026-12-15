@@ -25,6 +25,7 @@ class BackupTest {
         romanize = false,
         seekBlocked = setOf("com.qobuz.music"),
         tileOpensFloating = true,
+        floatOnLeave = true,
     )
 
     @Test

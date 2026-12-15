@@ -20,6 +20,7 @@ data class BackupSettings(
     val romanize: Boolean = true,
     val seekBlocked: Set<String> = emptySet(),
     val tileOpensFloating: Boolean = false,
+    val floatOnLeave: Boolean = false,
 )
 
 sealed class BackupError : Exception() {
@@ -40,6 +41,7 @@ data class Backup(val settings: BackupSettings, val tracks: List<Pair<TrackQuery
                 romanize = settings.romanize,
                 seekBlocked = settings.seekBlocked.sorted(),
                 tileOpensFloating = settings.tileOpensFloating,
+                floatOnLeave = settings.floatOnLeave,
             ),
             tracks = tracks.map { (query, saved) ->
                 val parts = SavedParts.of(saved.lyrics)
@@ -85,6 +87,7 @@ data class Backup(val settings: BackupSettings, val tracks: List<Pair<TrackQuery
                     romanize = s.romanize,
                     seekBlocked = s.seekBlocked.toSet(),
                     tileOpensFloating = s.tileOpensFloating,
+                    floatOnLeave = s.floatOnLeave,
                 ),
                 file.tracks.mapNotNull { t ->
                     val lyrics = runCatching { SavedParts.lyrics(t.kind, t.times, t.lines) }.getOrElse { return@mapNotNull null }
@@ -112,6 +115,7 @@ data class Backup(val settings: BackupSettings, val tracks: List<Pair<TrackQuery
         val romanize: Boolean = true,
         val seekBlocked: List<String> = emptyList(),
         val tileOpensFloating: Boolean = false,
+        val floatOnLeave: Boolean = false,
     )
 
     @Serializable

@@ -224,6 +224,68 @@ class LrclibClientTest {
         assertEquals(1, server.requestCount)
     }
 
+    private val latinLines = "[00:01.00]naengjanggoe karega isseo\\n[00:02.00]eojeboda oneul deo masisseo\\n[00:03.00]neoneun naui jeonyeogiya"
+    private val hangulLines = "[00:01.00]냉장고에 카레가 있어\\n[00:02.00]어제보다 오늘 더 맛있어\\n[00:03.00]너는 나의 저녁이야"
+    private val hangul = Lyrics.Synced(
+        listOf(LyricLine(1_000, "냉장고에 카레가 있어"), LyricLine(2_000, "어제보다 오늘 더 맛있어"), LyricLine(3_000, "너는 나의 저녁이야")),
+    )
+
+    @Test
+    fun `先にローマ字の歌詞が並んでいても同じ曲の原文の歌詞を使う`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[${record(synced = latinLines)},${record(synced = hangulLines)}]"))
+        assertEquals(LyricsResult.Found(hangul), client.fetch(query))
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `原文が時刻なしか長さの違うものしか無ければ時刻つきのローマ字の歌詞を使う`() = runTest {
+        server.enqueue(json("{}", 404))
+        server.enqueue(json("[${record(synced = latinLines)},${record(plain = hangulLines)},${record(synced = hangulLines, duration = 230.0)}]"))
+        val lyrics = (client.fetch(query) as LyricsResult.Found).lyrics as Lyrics.Synced
+        assertEquals("naengjanggoe karega isseo", lyrics.lines.first().text)
+    }
+
+    @Test
+    fun `ぴったりの記録がローマ字なら一度だけ探して原文の歌詞を使う`() = runTest {
+        server.enqueue(json(record(synced = latinLines)))
+        server.enqueue(json("[${record(synced = latinLines)},${record(synced = hangulLines)}]"))
+        assertEquals(LyricsResult.Found(hangul), client.fetch(query))
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `ぴったりの記録がローマ字で原文を探せなければその歌詞を使う`() = runTest {
+        server.enqueue(json(record(synced = latinLines)))
+        server.enqueue(json("{}", 500))
+        val lyrics = (client.fetch(query) as LyricsResult.Found).lyrics as Lyrics.Synced
+        assertEquals("naengjanggoe karega isseo", lyrics.lines.first().text)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `原文を探す通信に失敗したら確かめていない歌詞として返す`() = runTest {
+        server.enqueue(json(record(synced = latinLines)))
+        server.enqueue(json("{}", 500))
+        assertEquals(false, (client.fetch(query) as LyricsResult.Found).checked)
+        server.enqueue(json(record(synced = latinLines)))
+        server.enqueue(json("[]"))
+        assertEquals(true, (client.fetch(query) as LyricsResult.Found).checked)
+    }
+
+    @Test
+    fun `別の曲や別のアーティストや別の言語の版には替えない`() = runTest {
+        val others = listOf(
+            record(synced = hangulLines, track = "Paper Moons Over Lisbon Again"),
+            record(synced = hangulLines, artist = "Mara Vale"),
+            record(synced = hangulLines, track = "Paper Moons Over Lisbon (Korean Ver.)"),
+        )
+        server.enqueue(json(record(synced = latinLines)))
+        server.enqueue(json(others.joinToString(",", "[", "]")))
+        val lyrics = (client.fetch(query) as LyricsResult.Found).lyrics as Lyrics.Synced
+        assertEquals("naengjanggoe karega isseo", lyrics.lines.first().text)
+    }
+
     @Test
     fun `曲名だけで探した結果は長さが違えば使わない`() = runTest {
         server.enqueue(json("{}", 404))

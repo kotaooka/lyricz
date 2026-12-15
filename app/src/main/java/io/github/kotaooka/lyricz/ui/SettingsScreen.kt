@@ -34,6 +34,10 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,7 +46,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.kotaooka.lyricz.LyriczApp
+import android.provider.Settings as AndroidSettings
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.kotaooka.lyricz.R
+import io.github.kotaooka.lyricz.overlay.rememberFloatingStarter
 import io.github.kotaooka.lyricz.settings.Settings
 import io.github.kotaooka.lyricz.update.UpdateState
 
@@ -61,10 +68,18 @@ fun SettingsScreen(
     onTextSize: (LyricsTextSize) -> Unit = {},
     onRomanize: (Boolean) -> Unit = {},
     onTileFloating: (Boolean) -> Unit = {},
+    onFloatOnLeave: (Boolean) -> Unit = {},
     onExport: (Uri) -> Unit = {},
     onImport: (Uri) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val floating = (context.applicationContext as LyriczApp).floating
+    var canFloat by remember { mutableStateOf(AndroidSettings.canDrawOverlays(context)) }
+    LifecycleResumeEffect(Unit) {
+        canFloat = AndroidSettings.canDrawOverlays(context)
+        onPauseOrDispose { }
+    }
+    val allowFloating = rememberFloatingStarter(opens = false, onCancelled = { onFloatOnLeave(false) })
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let(onExport) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImport) }
     Column(
@@ -85,6 +100,10 @@ fun SettingsScreen(
             SwitchRow(stringResource(R.string.keep_screen_on), stringResource(R.string.keep_screen_on_body), settings.keepScreenOn, onKeepScreenOn)
             SwitchRow(stringResource(R.string.translate_default), stringResource(R.string.translate_default_body), settings.translateByDefault, onTranslateByDefault)
             SwitchRow(stringResource(R.string.romanize), stringResource(R.string.romanize_body), settings.romanize, onRomanize)
+            SwitchRow(stringResource(R.string.float_on_leave), stringResource(R.string.float_on_leave_body), settings.floatOnLeave && canFloat) { on ->
+                onFloatOnLeave(on)
+                if (on) allowFloating()
+            }
             SwitchRow(stringResource(R.string.tile_floating), stringResource(R.string.tile_floating_body), settings.tileOpensFloating, onTileFloating)
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 OutlinedButton(onClick = onDeleteModels, modifier = Modifier.heightIn(min = 44.dp).testTag("delete_models")) { Text(stringResource(R.string.delete_models), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
@@ -101,11 +120,17 @@ fun SettingsScreen(
             InfoRow(stringResource(R.string.backup_title), stringResource(R.string.backup_body))
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
-                    onClick = { exportLauncher.launch("lyricz-backup-${LocalDate.now()}.json") },
+                    onClick = {
+                        floating.skipNextLeave()
+                        exportLauncher.launch("lyricz-backup-${LocalDate.now()}.json")
+                    },
                     modifier = Modifier.heightIn(min = 44.dp).testTag("export"),
                 ) { Text(stringResource(R.string.backup_export), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
                 OutlinedButton(
-                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    onClick = {
+                        floating.skipNextLeave()
+                        importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                    },
                     modifier = Modifier.heightIn(min = 44.dp).testTag("import"),
                 ) { Text(stringResource(R.string.backup_import), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
             }
