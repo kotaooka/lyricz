@@ -4,7 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
@@ -50,12 +50,24 @@ class LrclibClient(
     }
 
     private fun bestOf(records: List<Record>): Lyrics? {
-        val found = records.mapNotNull { it.toLyrics() }
-        return found.firstOrNull()?.let { originalOf(it, found) ?: it }
+        val first = records.firstOrNull { it.toLyrics() != null } ?: return null
+        return originalOf(first, records) ?: first.toLyrics()
     }
 
-    private fun originalOf(lyrics: Lyrics, found: List<Lyrics>): Lyrics? =
-        found.firstOrNull { (lyrics !is Lyrics.Synced || it is Lyrics.Synced) && Romanized.isRomanizationOf(lyrics, it) }
+    private fun originalOf(record: Record, others: List<Record>): Lyrics? {
+        val lyrics = record.toLyrics() ?: return null
+        return others.filter { sameSong(record, it) }.mapNotNull { it.toLyrics() }
+            .firstOrNull { Romanized.canReplace(lyrics, it) }
+    }
+
+    private fun sameSong(record: Record, other: Record): Boolean {
+        val title = record.trackName.orEmpty()
+        val otherTitle = other.trackName.orEmpty()
+        val artists = QueryCleaner.artists(record.artistName.orEmpty()).map(::normalized)
+        return normalized(QueryCleaner.title(title)) == normalized(QueryCleaner.title(otherTitle)) &&
+            !QueryCleaner.otherVersion(otherTitle, title) &&
+            QueryCleaner.artists(other.artistName.orEmpty()).any { normalized(it) in artists }
+    }
 
     private fun Lyrics.withoutTimes(): Lyrics? = when (this) {
         is Lyrics.Synced -> Lyrics.Plain(lines.map { it.text })
@@ -91,11 +103,12 @@ class LrclibClient(
             .build()
         return when (val got = send(getUrl)) {
             is Reply.Ok -> {
-                val lyrics = decodeRecord(got.body) ?: return search(query, seen)
+                val record = decodeRecord(got.body)
+                val lyrics = record?.toLyrics() ?: return search(query, seen)
                 if (!Romanized.suspected(lyrics)) return LyricsResult.Found(lyrics)
-                search(query, seen)
-                val near = seen.filter { it.duration != null && abs(it.duration - duration) <= 2.0 }.mapNotNull { it.toLyrics() }
-                LyricsResult.Found(originalOf(lyrics, near) ?: lyrics)
+                val checked = search(query, seen) !is LyricsResult.Failed
+                val near = seen.filter { it.duration != null && abs(it.duration - duration) <= 2.0 }
+                LyricsResult.Found(originalOf(record, near) ?: lyrics, checked = checked)
             }
             Reply.Missing -> search(query, seen)
             is Reply.Fail -> LyricsResult.Failed(got.reason)
@@ -152,7 +165,7 @@ class LrclibClient(
             currentCoroutineContext().ensureActive()
             val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
             val outcome = try {
-                withContext(Dispatchers.IO) {
+                runInterruptible(Dispatchers.IO) {
                     http.newCall(request).execute().use { response ->
                         when (response.code) {
                             200 -> Reply.Ok(response.body.string())
@@ -172,8 +185,8 @@ class LrclibClient(
         return Reply.Fail(LyricsResult.Failed.Reason.Busy)
     }
 
-    private fun decodeRecord(body: String): Lyrics? =
-        runCatching { json.decodeFromString<Record>(body) }.getOrNull()?.toLyrics()
+    private fun decodeRecord(body: String): Record? =
+        runCatching { json.decodeFromString<Record>(body) }.getOrNull()
 
     private fun retryAfterMs(header: String?): Long {
         val seconds = header?.trim()?.toLongOrNull()?.coerceIn(1, MAX_RETRY_AFTER_SECONDS) ?: 1

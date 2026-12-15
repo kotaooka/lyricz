@@ -2,6 +2,7 @@ package io.github.kotaooka.lyricz.lyrics
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 fun interface LyricsSource {
     suspend fun fetch(query: TrackQuery): LyricsResult
@@ -22,18 +23,22 @@ class LyricsRepository(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TrackQuery, Saved>) = size > capacity
     }
 
+    private val rechecked = mutableSetOf<TrackQuery>()
     private val provisional = mutableMapOf<TrackQuery, Lyrics>()
 
     suspend fun lyricsFor(query: TrackQuery, refresh: Boolean = false): LyricsResult = network.withLock {
         if (!refresh) local.withLock { provisional[query] }?.let { return@withLock LyricsResult.Found(it, exact = false) }
         val saved = savedFor(query)
-        val romanized = saved?.takeIf { it.lyrics != null && !it.chosen && it.savedAtMs < retryMissingBefore && Romanized.suspected(it.lyrics) }
+        val romanized = saved?.takeIf { it.lyrics != null && !it.chosen && it.savedAtMs < retryMissingBefore && query !in rechecked && Romanized.suspected(it.lyrics) }
         if (romanized != null) return@withLock replaceRomanized(query, romanized)
         if (saved != null && (saved.lyrics != null || (!refresh && saved.savedAtMs >= retryMissingBefore && clock() - saved.savedAtMs < MISSING_KEPT_MS))) return@withLock resultOf(saved)
         val fetched = source.fetch(query)
         local.withLock { provisional.remove(query) }
         when (fetched) {
-            is LyricsResult.Found -> if (!fetched.exact) local.withLock { provisional[query] = fetched.lyrics } else keep(query, Saved(fetched.lyrics, clock(), offsetMs = saved?.offsetMs ?: 0))
+            is LyricsResult.Found -> if (!fetched.exact) local.withLock { provisional[query] = fetched.lyrics } else {
+                if (!fetched.checked) rechecked += query
+                keep(query, Saved(fetched.lyrics, if (fetched.checked) clock() else 0, offsetMs = saved?.offsetMs ?: 0))
+            }
             LyricsResult.NotFound -> keep(query, Saved(null, clock(), offsetMs = saved?.offsetMs ?: 0))
             is LyricsResult.Failed -> Unit
         }
@@ -41,12 +46,18 @@ class LyricsRepository(
     }
 
     private suspend fun replaceRomanized(query: TrackQuery, saved: Saved): LyricsResult {
-        val fetched = source.fetch(query)
-        if (fetched is LyricsResult.Failed) return resultOf(saved)
-        val better = (fetched as? LyricsResult.Found)?.takeIf { it.exact && it.lyrics != saved.lyrics }
+        rechecked += query
+        val fetched = withTimeoutOrNull(RECHECK_MS) { source.fetch(query) }
+        if (fetched == null || fetched is LyricsResult.Failed) return resultOf(saved)
+        val found = fetched as? LyricsResult.Found
+        if (found?.checked == false) return resultOf(saved)
+        val better = found?.takeIf { it.exact && Romanized.canReplace(saved.lyrics ?: return@takeIf false, it.lyrics) }
         val next = if (better != null) Saved(better.lyrics, clock()) else saved.copy(savedAtMs = clock())
-        keep(query, next)
-        return resultOf(next)
+        return writes.withLock {
+            val now = savedFor(query) ?: saved
+            if (now == saved) keepLocked(query, next)
+            resultOf(if (now == saved) next else now)
+        }
     }
 
     suspend fun choose(query: TrackQuery, lyrics: Lyrics) = keep(query, Saved(lyrics, clock(), chosen = true))
@@ -85,6 +96,7 @@ class LyricsRepository(
     private fun resultOf(saved: Saved): LyricsResult = saved.lyrics?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
 
     private companion object {
+        const val RECHECK_MS = 5_000L
         const val MISSING_KEPT_MS = 3 * 24 * 60 * 60 * 1000L
     }
 }

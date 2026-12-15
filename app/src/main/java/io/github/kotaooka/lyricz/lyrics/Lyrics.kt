@@ -9,7 +9,7 @@ sealed interface Lyrics {
 }
 
 sealed interface LyricsResult {
-    data class Found(val lyrics: Lyrics, val exact: Boolean = true) : LyricsResult
+    data class Found(val lyrics: Lyrics, val exact: Boolean = true, val checked: Boolean = true) : LyricsResult
     data object NotFound : LyricsResult
     data class Failed(val reason: Reason) : LyricsResult {
         enum class Reason { Network, Busy, Server }

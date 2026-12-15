@@ -35,6 +35,21 @@ class RomanizedTest {
     }
 
     @Test
+    fun `ハングルが少しだけの版に英語の歌詞を替えない`() {
+        val mixed = plain("na na na I ate the curry", "나 이 밤에 oh", "na na na I ate the curry")
+        val latin = plain("na na na I ate the curry", "I was hungry on this night", "na na na bame I ate the curry")
+        assertEquals(false, Romanized.isRomanizationOf(latin, mixed))
+    }
+
+    @Test
+    fun `英語の行が多くてもローマ字の行があれば疑いフランス語は疑わない`() {
+        val mixed = plain("reizouko ni karee ga aru", "kocchi no osara wa dare no", "every spoon is love tonight", "nobody washed the dishes yesterday", "everything tastes better with friends")
+        val french = plain("Je veux deux yeux bleus", "Un peu de feu dans le curry", "Il pleut sur mes cheveux", "Les dieux sont heureux")
+        assertEquals(true, Romanized.suspected(mixed))
+        assertEquals(false, Romanized.suspected(french))
+    }
+
+    @Test
     fun `原文が無くてもローマ字らしい歌詞だけを疑う`() {
         assertEquals(listOf(true, true), listOf(koreanLatin, japaneseLatin).map(Romanized::suspected))
         assertEquals(List(4) { false }, listOf(english, spanish, korean, japanese).map(Romanized::suspected))
