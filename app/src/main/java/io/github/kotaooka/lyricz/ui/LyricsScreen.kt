@@ -43,8 +43,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.onLongClick
 import io.github.kotaooka.lyricz.overlay.LocalFloatingStarter
-import io.github.kotaooka.lyricz.overlay.OverlayService
-import androidx.compose.runtime.collectAsState
 import io.github.kotaooka.lyricz.overlay.rememberFloatingStarter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -457,7 +455,6 @@ private fun ControlBar(
     val context = LocalContext.current
     val synced = state.content is Content.Synced
     val hasLines = synced || state.content is Content.Plain
-    val floating by OverlayService.running.collectAsState()
     val startFloating = LocalFloatingStarter.current
     Column(
         Modifier
@@ -527,7 +524,7 @@ private fun ControlBar(
                 if (synced) {
                     ToggleChip(stringResource(R.string.sync), state.syncEnabled, onToggleSync, "toggle_sync")
                 }
-                ToggleChip(stringResource(R.string.floating_chip), floating, { if (floating) OverlayService.stop(context) else startFloating() }, "toggle_floating")
+                ToggleChip(stringResource(R.string.floating_chip), false, startFloating, "toggle_floating")
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (synced && state.offsetMs != 0L && !showTiming) {

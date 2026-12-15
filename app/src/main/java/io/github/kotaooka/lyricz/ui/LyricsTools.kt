@@ -1,8 +1,6 @@
 package io.github.kotaooka.lyricz.ui
 
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.collectAsState
-import io.github.kotaooka.lyricz.overlay.OverlayService
 import io.github.kotaooka.lyricz.overlay.LocalFloatingStarter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,7 +68,6 @@ fun MoreMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val floating by OverlayService.running.collectAsState()
     val startFloating = LocalFloatingStarter.current
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("more")) {
@@ -96,10 +93,10 @@ fun MoreMenu(
                 modifier = Modifier.testTag("menu_find_other"),
             )
             DropdownMenuItem(
-                text = { Text(stringResource(if (floating) R.string.floating_hide else R.string.floating_show)) },
+                text = { Text(stringResource(R.string.floating_show)) },
                 onClick = {
                     open = false
-                    if (floating) OverlayService.stop(context) else startFloating()
+                    startFloating()
                 },
                 modifier = Modifier.testTag("menu_floating"),
             )

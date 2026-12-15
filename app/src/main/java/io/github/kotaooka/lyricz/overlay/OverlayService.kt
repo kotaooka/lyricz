@@ -11,13 +11,16 @@ import android.graphics.PixelFormat
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
@@ -34,6 +37,7 @@ import io.github.kotaooka.lyricz.ui.theme.LyriczTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 class OverlayService : LifecycleService(), SavedStateRegistryOwner {
     private val savedState = SavedStateRegistryController.create(this)
@@ -48,7 +52,13 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         savedState.performRestore(null)
         super.onCreate()
         windowManager = getSystemService(WindowManager::class.java)
-        (application as LyriczApp).shared.acquire()
+        val app = application as LyriczApp
+        app.shared.acquire()
+        lifecycleScope.launch { app.floating.windowShown.collect { applyShown(it) } }
+    }
+
+    private fun applyShown(shown: Boolean) {
+        view?.visibility = if (shown) View.VISIBLE else View.GONE
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -103,8 +113,9 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
                 }
             }
         }
-        windowManager.addView(compose, params)
         view = compose
+        applyShown(app.floating.windowShown.value)
+        windowManager.addView(compose, params)
         _running.value = true
         LyricsTileService.refresh(this)
     }
@@ -170,6 +181,14 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
 
         fun permissionIntent(context: Context): Intent =
             Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+
+        fun startOnLeave(context: Context) {
+            try {
+                start(context)
+            } catch (e: IllegalStateException) {
+                Log.w("Lyricz", "floating window not started", e)
+            }
+        }
 
         fun start(context: Context) {
             if (!Settings.canDrawOverlays(context)) return

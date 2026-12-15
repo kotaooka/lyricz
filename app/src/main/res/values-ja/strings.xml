@@ -101,7 +101,6 @@
     <string name="romanize">韓国語の読み方を付ける</string>
     <string name="romanize_body">ハングルの行の下に、ローマ字の読みを出します（国立国語院の表記に沿います）</string>
     <string name="floating_show">小窓で表示</string>
-    <string name="floating_hide">小窓を閉じる</string>
     <string name="floating_channel">小窓</string>
     <string name="floating_notification">歌詞を小窓で表示しています</string>
     <string name="floating_close">閉じる</string>
@@ -114,6 +113,8 @@
     <string name="floating_guide_open">設定を開く</string>
     <string name="floating_guide_cancel">やめる</string>
     <string name="floating_chip">小窓</string>
+    <string name="float_on_leave">アプリを離れたら小窓にする</string>
+    <string name="float_on_leave_body">曲があるときに Lyricz からほかのアプリやホームへ移ると、自動で小窓を出します。Lyricz に戻ると小窓は隠れます</string>
     <string name="tile_floating">タイルで小窓を開く</string>
     <string name="tile_floating_body">クイック設定のタイルを押すと、シートの代わりに小窓を開きます。小窓が開いているときに押すと閉じます</string>
     <string name="floating_no_settings">この端末では許可の画面を開けません。端末の設定の「アプリ」から Lyricz の「他のアプリの上に重ねて表示」をオンにしてください</string>

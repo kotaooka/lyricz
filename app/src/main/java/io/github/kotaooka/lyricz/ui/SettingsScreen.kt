@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.kotaooka.lyricz.LyriczApp
 import io.github.kotaooka.lyricz.R
+import io.github.kotaooka.lyricz.overlay.OverlayService
+import io.github.kotaooka.lyricz.overlay.rememberFloatingStarter
 import io.github.kotaooka.lyricz.settings.Settings
 import io.github.kotaooka.lyricz.update.UpdateState
 
@@ -61,10 +63,12 @@ fun SettingsScreen(
     onTextSize: (LyricsTextSize) -> Unit = {},
     onRomanize: (Boolean) -> Unit = {},
     onTileFloating: (Boolean) -> Unit = {},
+    onFloatOnLeave: (Boolean) -> Unit = {},
     onExport: (Uri) -> Unit = {},
     onImport: (Uri) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val startFloating = rememberFloatingStarter(onCancelled = { onFloatOnLeave(false) })
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let(onExport) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImport) }
     Column(
@@ -85,6 +89,10 @@ fun SettingsScreen(
             SwitchRow(stringResource(R.string.keep_screen_on), stringResource(R.string.keep_screen_on_body), settings.keepScreenOn, onKeepScreenOn)
             SwitchRow(stringResource(R.string.translate_default), stringResource(R.string.translate_default_body), settings.translateByDefault, onTranslateByDefault)
             SwitchRow(stringResource(R.string.romanize), stringResource(R.string.romanize_body), settings.romanize, onRomanize)
+            SwitchRow(stringResource(R.string.float_on_leave), stringResource(R.string.float_on_leave_body), settings.floatOnLeave) { on ->
+                onFloatOnLeave(on)
+                if (on) startFloating() else OverlayService.stop(context)
+            }
             SwitchRow(stringResource(R.string.tile_floating), stringResource(R.string.tile_floating_body), settings.tileOpensFloating, onTileFloating)
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 OutlinedButton(onClick = onDeleteModels, modifier = Modifier.heightIn(min = 44.dp).testTag("delete_models")) { Text(stringResource(R.string.delete_models), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }

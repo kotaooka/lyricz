@@ -56,6 +56,16 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 class SheetActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        (application as LyriczApp).floating.screenShown()
+    }
+
+    override fun onStop() {
+        (application as LyriczApp).floating.screenHidden()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         (application as LyriczApp).shared.release()
         super.onDestroy()

@@ -29,6 +29,7 @@ data class Settings(
     val textSize: LyricsTextSize = LyricsTextSize.Standard,
     val romanize: Boolean = true,
     val tileOpensFloating: Boolean = false,
+    val floatOnLeave: Boolean = false,
 )
 
 class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekMemory {
@@ -41,6 +42,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
     private val textSizeKey = stringPreferencesKey("text_size")
     private val romanizeKey = booleanPreferencesKey("romanize")
     private val tileFloatingKey = booleanPreferencesKey("tile_opens_floating")
+    private val floatOnLeaveKey = booleanPreferencesKey("float_on_leave")
 
     val settings: StateFlow<Settings> = context.dataStore.data
         .map(::toSettings)
@@ -56,6 +58,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
         textSize = LyricsTextSize.of(prefs[textSizeKey]),
         romanize = prefs[romanizeKey] ?: true,
         tileOpensFloating = prefs[tileFloatingKey] ?: false,
+        floatOnLeave = prefs[floatOnLeaveKey] ?: false,
     )
 
     suspend fun load(): Settings = toSettings(context.dataStore.data.first())
@@ -93,12 +96,16 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
         context.dataStore.edit { it[romanizeKey] = value }
     }
 
+    suspend fun setFloatOnLeave(value: Boolean) {
+        context.dataStore.edit { it[floatOnLeaveKey] = value }
+    }
+
     suspend fun setTileOpensFloating(value: Boolean) {
         context.dataStore.edit { it[tileFloatingKey] = value }
     }
 
     suspend fun backupSettings(): BackupSettings = load().let {
-        BackupSettings(it.keepScreenOn, it.translateByDefault, it.autoUpdateCheck, it.textSize, it.romanize, it.seekBlocked, it.tileOpensFloating)
+        BackupSettings(it.keepScreenOn, it.translateByDefault, it.autoUpdateCheck, it.textSize, it.romanize, it.seekBlocked, it.tileOpensFloating, it.floatOnLeave)
     }
 
     suspend fun restore(value: BackupSettings) {
@@ -110,6 +117,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
             it[romanizeKey] = value.romanize
             it[seekBlockedKey] = value.seekBlocked
             it[tileFloatingKey] = value.tileOpensFloating
+            it[floatOnLeaveKey] = value.floatOnLeave
         }
     }
 

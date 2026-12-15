@@ -43,7 +43,8 @@ The screenshots in this repository use made-up songs (such as Second-Day Curry /
 - Lyrics that have been shown once are saved on your device and appear without a connection next time
 - Long-press a line to copy it, or use "︙" > "Copy lyrics" to copy all of them. Translations are included when they are shown
 - The "Lyrics" Quick Settings tile opens a lyrics sheet over the app you're in. Pull it up a little for full screen, or down to close
-- "Float" in the bottom bar (or "︙" > "Show in floating window") floats the current and next lines over other apps and takes you back to the app you were using. Drag the floating window to move it, tap it to open Lyricz, and tap × to close it
+- "Float" in the bottom bar (or "︙" > "Show in floating window") floats the current and next lines over other apps and takes you back to the app you were using. Drag the floating window to move it, tap it to open Lyricz, and tap × to close it. It hides while Lyricz is open and returns to the same place when you leave
+- Turn on "Float when you leave the app" in settings to open the floating window automatically when you switch from Lyricz to another app or the home screen
 - Turn on "Tile opens the floating window" in settings to open and close the floating window from the Quick Settings tile
 - When LRCLIB has both a romanized-only version and the original (Hangul or Japanese) lyrics, Lyricz uses the original
 - Lines in Hangul get a romanized reading underneath (Revised Romanization of Korean; can be turned off in settings)
@@ -79,7 +80,7 @@ adb install -r lyricz-vX.Y.Z.apk
 
 - The bottom bar has play/pause, previous/next and seeking (tap or drag the bar). Turn off "Sync" to scroll the lyrics yourself
 - When no lyrics are found, you can also use "Search in browser" (a web search for the title and artist)
-- Settings: lyrics text size (Small, Default, Large, Huge), keep the screen on (on by default), translate from the start, show Korean romanization (on by default), tile opens the floating window (off by default), delete translation data, export and import, clear seek records, check for updates (once a day when you open the app; on by default)
+- Settings: lyrics text size (Small, Default, Large, Huge), keep the screen on (on by default), translate from the start, show Korean romanization (on by default), float when you leave the app (off by default), tile opens the floating window (off by default), delete translation data, export and import, clear seek records, check for updates (once a day when you open the app; on by default)
 - The interface is in English and Japanese. If your device (or the app's own language setting) is Japanese, the app shows Japanese and translates into Japanese; otherwise it shows English and translates into English
 
 ## Limitations
@@ -91,7 +92,7 @@ adb install -r lyricz-vX.Y.Z.apk
 - Each line is checked for its own language only if it has three or more words, and a language found this way is used only when it appears on two or more lines. Shorter lines, and a single line in another language, are treated as the language of the whole song, so their translation can be off
 - The first translation from each language downloads a model of about 30 MB
 - Play/pause and previous/next are sent as media buttons. Qobuz does not accept seeking from other apps, so tapping the bar or a line does not seek in Qobuz (Lyricz tells you once and then shows the bar as position only. Lyricz remembers such apps and turns seeking off from the start next time)
-- While the floating window is open, Lyricz appears under Android's "Active apps" (and in notifications on phones where notifications are allowed)
+- While the floating window is open (or hidden because Lyricz is on screen), Lyricz appears under Android's "Active apps" (and in notifications on phones where notifications are allowed)
 - Export includes songs played at least once since updating to v1.3.0. Songs saved earlier and not played since cannot be exported, because their titles were not recorded (the export tells you how many)
 - Korean romanization follows spelling rules. Words whose pronunciation depends on word boundaries or how they are formed (such as compounds) may differ from the actual pronunciation
 
