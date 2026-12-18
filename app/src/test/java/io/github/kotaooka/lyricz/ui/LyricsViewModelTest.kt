@@ -655,4 +655,29 @@ class LyricsViewModelTest {
         assertEquals(1_500L, vm.state.value.offsetMs)
         assertEquals(1, source.asked.size)
     }
+
+    @Test
+    fun `長さを待つ間に別の歌詞を探して選ぶとその歌詞になり待った後も取りに行かない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        feed.state.value = FeedState.Playing(song().copy(durationMs = null))
+        advanceTimeBy(100)
+        vm.openSearch()
+        vm.search("paper moons")
+        advanceTimeBy(100)
+        vm.choose(candidate)
+        advanceUntilIdle()
+        assertEquals(Content.Plain(chosenLyrics.lines), vm.state.value.content)
+        assertEquals(true, store.saved[song().copy(durationMs = null).query]?.chosen)
+        assertEquals(emptyList<TrackQuery>(), source.asked)
+    }
+
+    @Test
+    fun `長さを待つ間に開いた検索は待ち終わっても閉じない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        feed.state.value = FeedState.Playing(song().copy(durationMs = null))
+        advanceTimeBy(100)
+        vm.openSearch()
+        advanceUntilIdle()
+        assertEquals(true, vm.state.value.search != null)
+    }
 }

@@ -202,7 +202,7 @@ class LyricsViewModel(
     fun openSearch() {
         val track = _state.value.track ?: return
         val text = QueryCleaner.searchText(track.title, track.artist)
-        searchQuery = loadedQuery
+        searchQuery = loadedQuery ?: waitingQuery
         _state.update { it.copy(search = SearchUi(text)) }
     }
 
@@ -225,8 +225,12 @@ class LyricsViewModel(
     }
 
     fun choose(candidate: Candidate) {
-        val query = loadedQuery ?: return
+        val query = loadedQuery ?: waitingQuery ?: return
         if (searchQuery != query) return
+        if (query == waitingQuery) {
+            cancelWait()
+            loadedQuery = query
+        }
         searchJob?.cancel()
         loadJob?.cancel()
         translateJob?.cancel()
@@ -282,7 +286,7 @@ class LyricsViewModel(
         waitingQuery = query
         waitJob = viewModelScope.launch {
             delay(DURATION_WAIT_MS)
-            load(query)
+            load(query, keepSearch = true)
         }
     }
 
@@ -292,17 +296,17 @@ class LyricsViewModel(
         waitingQuery = null
     }
 
-    private fun clearForLoad() {
+    private fun clearForLoad(keepSearch: Boolean = false) {
         cancelWait()
         loadJob?.cancel()
         translateJob?.cancel()
-        searchJob?.cancel()
+        if (!keepSearch) searchJob?.cancel()
         seekCheckJob?.cancel()
-        _state.update { it.copy(content = Content.Loading, translation = Translation.Off, offsetMs = 0, search = null, notice = null) }
+        _state.update { it.copy(content = Content.Loading, translation = Translation.Off, offsetMs = 0, search = if (keepSearch) it.search else null, notice = null) }
     }
 
-    private fun load(query: TrackQuery, refresh: Boolean = false) {
-        clearForLoad()
+    private fun load(query: TrackQuery, refresh: Boolean = false, keepSearch: Boolean = false) {
+        clearForLoad(keepSearch)
         loadedQuery = query
         loadJob = viewModelScope.launch {
             val result = repository.lyricsFor(query, refresh)

@@ -446,10 +446,22 @@ class LrclibClientTest {
     }
 
     @Test
-    fun `曲名とアーティストで探した結果は曲名の違う曲を使わない`() = runTest {
+    fun `曲名とアーティストで探した結果は曲名の同じ版を先にし無ければ長さの合う版を使う`() = runTest {
         server.enqueue(json("""{"message":"Failed to find specified track","name":"TrackNotFound","statusCode":404}""", 404))
-        server.enqueue(json("[${record(plain = "other", duration = 214.0, track = "Paper Moons Over Lisbon Again")}]"))
-        assertEquals(LyricsResult.NotFound, client.fetch(query))
+        server.enqueue(json("[${record(plain = "other", duration = 214.0, track = "Paper Moons Over Lisbon Again")},${record(plain = "same", duration = 214.5, track = "Ｐａｐｅｒ Ｍｏｏｎｓ Ｏｖｅｒ Lísbon")}]"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("same"))), client.fetch(query))
+        server.enqueue(json("""{"message":"Failed to find specified track","name":"TrackNotFound","statusCode":404}""", 404))
+        server.enqueue(json("[${record(plain = "other", duration = 214.0, track = "ペーパー・ムーンズ")}]"))
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("other"))), client.fetch(query))
+    }
+
+    @Test
+    fun `RetryAfterがとても大きくても落ちずに混雑で失敗にする`() = runTest {
+        server.enqueue(MockResponse.Builder().code(429).addHeader("Retry-After", "999999999999999999").body("{}").build())
+        assertEquals(LyricsResult.Failed(LyricsResult.Failed.Reason.Busy), client.fetch(query))
+        assertEquals(emptyList<Long>(), waits)
+        assertEquals(LyricsResult.Failed(LyricsResult.Failed.Reason.Busy), client.fetch(query))
+        assertEquals(1, server.requestCount)
     }
 
     @Test

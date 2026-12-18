@@ -16,6 +16,7 @@ class FileLyricsStore(
 ) : LyricsStore {
     private val json = Json { ignoreUnknownKeys = true }
     private val lock = Mutex()
+    private val protectedNames = mutableMapOf<String, Boolean>()
 
     override suspend fun read(query: TrackQuery): Saved? = lock.withLock {
         withContext(Dispatchers.IO) {
@@ -34,7 +35,9 @@ class FileLyricsStore(
 
     override suspend fun write(query: TrackQuery, value: Saved) = lock.withLock {
         withContext(Dispatchers.IO) {
-            writeFile(query, fileFor(query), Record.of(value, query))
+            val file = fileFor(query)
+            writeFile(query, file, Record.of(value, query))
+            protectedNames[file.name] = value.chosen || value.offsetMs != 0L
             prune()
         }
     }
@@ -77,12 +80,15 @@ class FileLyricsStore(
         if (files.size <= maxEntries) return
         var kept = 0
         var removed = 0
-        for (file in files.sortedBy { it.lastModified() }) {
+        for (file in files.map { it to it.lastModified() }.sortedBy { it.second }.map { it.first }) {
             if (files.size - removed <= maxEntries + kept) break
-            val record = runCatching { json.decodeFromString<Record>(file.readText()) }.getOrNull()
-            if (record != null && (record.chosen || record.offsetMs != 0L)) {
+            val keep = protectedNames.getOrPut(file.name) {
+                runCatching { json.decodeFromString<Record>(file.readText()) }.getOrNull()?.let { it.chosen || it.offsetMs != 0L } ?: false
+            }
+            if (keep) {
                 kept++
             } else if (file.delete()) {
+                protectedNames.remove(file.name)
                 removed++
             }
         }

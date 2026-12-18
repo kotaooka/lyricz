@@ -15,7 +15,7 @@ import io.github.kotaooka.lyricz.overlay.FloatingActivity
 import io.github.kotaooka.lyricz.overlay.OverlayService
 
 class LyricsTileService : TileService() {
-    private val opensFloating get() = (application as LyriczApp).settings.settings.value.tileOpensFloating
+    private val opensFloating get() = runBlocking { (application as LyriczApp).settings.load().tileOpensFloating }
 
     override fun onStartListening() {
         qsTile?.apply {
@@ -25,8 +25,7 @@ class LyricsTileService : TileService() {
     }
 
     override fun onClick() {
-        val opens = runBlocking { (application as LyriczApp).settings.load().tileOpensFloating }
-        when (TileAction.of(opens, OverlayService.running.value)) {
+        when (TileAction.of(opensFloating, OverlayService.running.value)) {
             TileAction.OpenSheet -> open(SheetActivity::class.java)
             TileAction.StartFloating -> open(FloatingActivity::class.java)
             TileAction.StopFloating -> OverlayService.stop(this)

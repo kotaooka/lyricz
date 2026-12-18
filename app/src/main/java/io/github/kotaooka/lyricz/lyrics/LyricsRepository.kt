@@ -35,7 +35,14 @@ class LyricsRepository(
         val fetched = source.fetch(query)
         local.withLock { provisional.remove(query) }
         when (fetched) {
-            is LyricsResult.Found -> if (!fetched.exact) local.withLock { provisional[query] = fetched.lyrics } else {
+            is LyricsResult.Found -> if (!fetched.exact) {
+                writes.withLock {
+                    val now = savedFor(query)
+                    if (!sameLyrics(now, saved)) return@withLock now?.let(::resultOf)
+                    local.withLock { provisional[query] = fetched.lyrics }
+                    null
+                }?.let { return@withLock it }
+            } else {
                 if (!fetched.checked) rechecked += query
                 keepUnlessChanged(query, saved, Saved(fetched.lyrics, if (fetched.checked) clock() else 0, offsetMs = saved?.offsetMs ?: 0))?.let { return@withLock it }
             }
@@ -60,10 +67,13 @@ class LyricsRepository(
         }
     }
 
+    private fun sameLyrics(now: Saved?, before: Saved?): Boolean =
+        now == null || (now.lyrics == before?.lyrics && now.chosen == before?.chosen)
+
     private suspend fun keepUnlessChanged(query: TrackQuery, before: Saved?, next: Saved): LyricsResult? = writes.withLock {
         val now = savedFor(query)
-        if (now == before) {
-            keepLocked(query, next)
+        if (sameLyrics(now, before)) {
+            keepLocked(query, next.copy(offsetMs = now?.offsetMs ?: next.offsetMs))
             null
         } else {
             now?.let(::resultOf)

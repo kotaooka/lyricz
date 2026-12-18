@@ -60,10 +60,11 @@ import io.github.kotaooka.lyricz.R
 val LocalFloatingStarter = staticCompositionLocalOf<() -> Unit> { {} }
 
 @Composable
-fun rememberFloatingStarter(opens: Boolean = true, onStarted: () -> Unit = {}, onCancelled: () -> Unit = {}): () -> Unit {
+fun rememberFloatingStarter(opens: Boolean = true, onStarted: () -> Unit = {}, onCancelled: () -> Unit = {}, onIgnored: () -> Unit = {}): () -> Unit {
     val context = LocalContext.current
     val started by rememberUpdatedState(onStarted)
     val cancelled by rememberUpdatedState(onCancelled)
+    val ignored by rememberUpdatedState(onIgnored)
     val begin = {
         if (opens) OverlayService.start(context)
         started()
@@ -92,7 +93,7 @@ fun rememberFloatingStarter(opens: Boolean = true, onStarted: () -> Unit = {}, o
                 when (FloatingSetup.afterPermission(Settings.canDrawOverlays(context), SystemClock.elapsedRealtime() - waitingSince)) {
                     PermissionReturn.Start -> latest()
                     PermissionReturn.Cancel -> cancelled()
-                    PermissionReturn.Ignore -> Unit
+                    PermissionReturn.Ignore -> ignored()
                 }
             }
         }

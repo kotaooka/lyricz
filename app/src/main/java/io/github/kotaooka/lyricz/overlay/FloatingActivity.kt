@@ -12,7 +12,7 @@ class FloatingActivity : ComponentActivity() {
         val fresh = savedInstanceState == null
         setContent {
             LyriczTheme {
-                val start = rememberFloatingStarter(onStarted = ::finish, onCancelled = ::finish)
+                val start = rememberFloatingStarter(onStarted = ::finish, onCancelled = ::finish, onIgnored = ::finish)
                 LaunchedEffect(Unit) { if (fresh) start() }
             }
         }

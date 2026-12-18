@@ -145,7 +145,11 @@ class LrclibClient(
 
     private fun sameTitle(a: String, b: String): Boolean = loose(QueryCleaner.title(a)) == loose(QueryCleaner.title(b))
 
-    private fun loose(text: String) = text.lowercase().filter { it.isLetterOrDigit() }
+    private fun loose(text: String): String {
+        val wide = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC)
+        val bare = java.text.Normalizer.normalize(wide, java.text.Normalizer.Form.NFD).replace(MARKS, "")
+        return bare.lowercase().filter { it.isLetterOrDigit() }
+    }
 
     private suspend fun search(query: TrackQuery, seen: MutableList<Record>): LyricsResult {
         val url = baseUrl.newBuilder()
@@ -160,7 +164,7 @@ class LrclibClient(
                 seen += records
                 records
                     .filter { wanted == null || it.duration == null || abs(it.duration - wanted) <= 2.0 }
-                    .filter { sameTitle(it.trackName.orEmpty(), query.title) }
+                    .let { near -> near.filter { sameTitle(it.trackName.orEmpty(), query.title) }.ifEmpty { near } }
                     .let(::bestOf)
                     ?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
             }
@@ -201,9 +205,9 @@ class LrclibClient(
 
     private fun retryAfterMs(header: String?): Long {
         val text = header?.trim() ?: return 1_000
-        text.toLongOrNull()?.let { return it.coerceAtLeast(1) * 1000 }
+        text.toLongOrNull()?.let { return it.coerceIn(1, MAX_RETRY_AFTER_SECONDS) * 1000 }
         val at = runCatching { java.time.ZonedDateTime.parse(text, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull()
-        return at?.let { (it - clock()).coerceAtLeast(1_000) } ?: 1_000
+        return at?.let { (it - clock()).coerceIn(1_000, MAX_RETRY_AFTER_SECONDS * 1000) } ?: 1_000
     }
 
     private fun durationSeconds(query: TrackQuery): Long? =
@@ -244,5 +248,7 @@ class LrclibClient(
     private companion object {
         const val MAX_ATTEMPTS = 3
         const val MAX_INLINE_WAIT_MS = 60_000L
+        const val MAX_RETRY_AFTER_SECONDS = 24 * 3600L
+        val MARKS = Regex("\\p{Mn}+")
     }
 }
