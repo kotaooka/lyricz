@@ -88,9 +88,15 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
     }
 
     private fun publish() {
-        val usable = controllers.filter { it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != null }
+        val usable = controllers
         val index = SessionPicker.pick(
-            usable.map { SessionState(it.packageName, it.playbackState?.state == PlaybackState.STATE_PLAYING) },
+            usable.map {
+                SessionState(
+                    it.packageName,
+                    it.playbackState?.state == PlaybackState.STATE_PLAYING,
+                    hasTitle = !it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank(),
+                )
+            },
             shown = current?.packageName,
         )
         current = index?.let { usable[it] }
@@ -102,7 +108,7 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
         when (command) {
             PlayerCommand.TogglePlay -> press(
                 controller,
-                if (controller.playbackState?.state in activeStates) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY,
+                PlayerKeys.toggle(controller.playbackState?.state == PlaybackState.STATE_PLAYING),
             )
             PlayerCommand.Next -> press(controller, KeyEvent.KEYCODE_MEDIA_NEXT)
             PlayerCommand.Previous -> press(controller, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
@@ -142,15 +148,4 @@ class NowPlayingSource(private val context: Context) : NowPlayingFeed {
     private fun artworkOf(meta: MediaMetadata): Bitmap? =
         meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART)
 
-    private companion object {
-        val activeStates = setOf(
-            PlaybackState.STATE_PLAYING,
-            PlaybackState.STATE_BUFFERING,
-            PlaybackState.STATE_CONNECTING,
-            PlaybackState.STATE_FAST_FORWARDING,
-            PlaybackState.STATE_REWINDING,
-            PlaybackState.STATE_SKIPPING_TO_NEXT,
-            PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
-        )
-    }
 }

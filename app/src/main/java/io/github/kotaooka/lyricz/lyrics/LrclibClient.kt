@@ -21,8 +21,12 @@ class LrclibClient(
     private val userAgent: String,
     private val sleeper: suspend (Long) -> Unit = { delay(it) },
     private val jitter: (Long) -> Long = { Random.nextLong(0, it * 3 / 10 + 1) },
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : LyricsSource, LyricsSearch {
     private val json = Json { ignoreUnknownKeys = true }
+
+    @Volatile
+    private var notBefore = 0L
 
     override suspend fun fetch(query: TrackQuery): LyricsResult {
         val seen = mutableListOf<Record>()
@@ -139,6 +143,10 @@ class LrclibClient(
 
     private fun normalized(text: String) = text.trim().lowercase()
 
+    private fun sameTitle(a: String, b: String): Boolean = loose(QueryCleaner.title(a)) == loose(QueryCleaner.title(b))
+
+    private fun loose(text: String) = text.lowercase().filter { it.isLetterOrDigit() }
+
     private suspend fun search(query: TrackQuery, seen: MutableList<Record>): LyricsResult {
         val url = baseUrl.newBuilder()
             .addPathSegments("api/search")
@@ -152,6 +160,7 @@ class LrclibClient(
                 seen += records
                 records
                     .filter { wanted == null || it.duration == null || abs(it.duration - wanted) <= 2.0 }
+                    .filter { sameTitle(it.trackName.orEmpty(), query.title) }
                     .let(::bestOf)
                     ?.let { LyricsResult.Found(it) } ?: LyricsResult.NotFound
             }
@@ -161,6 +170,7 @@ class LrclibClient(
     }
 
     private suspend fun send(url: HttpUrl): Reply {
+        if (clock() < notBefore) return Reply.Fail(LyricsResult.Failed.Reason.Busy)
         repeat(MAX_ATTEMPTS) { attempt ->
             currentCoroutineContext().ensureActive()
             val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
@@ -179,7 +189,8 @@ class LrclibClient(
                 Reply.Fail(LyricsResult.Failed.Reason.Network)
             }
             if (outcome !is Busy) return outcome as Reply
-            if (attempt == MAX_ATTEMPTS - 1) return Reply.Fail(LyricsResult.Failed.Reason.Busy)
+            notBefore = clock() + outcome.waitMs
+            if (attempt == MAX_ATTEMPTS - 1 || outcome.waitMs > MAX_INLINE_WAIT_MS) return Reply.Fail(LyricsResult.Failed.Reason.Busy)
             sleeper(outcome.waitMs + jitter(outcome.waitMs))
         }
         return Reply.Fail(LyricsResult.Failed.Reason.Busy)
@@ -189,8 +200,10 @@ class LrclibClient(
         runCatching { json.decodeFromString<Record>(body) }.getOrNull()
 
     private fun retryAfterMs(header: String?): Long {
-        val seconds = header?.trim()?.toLongOrNull()?.coerceIn(1, MAX_RETRY_AFTER_SECONDS) ?: 1
-        return seconds * 1000
+        val text = header?.trim() ?: return 1_000
+        text.toLongOrNull()?.let { return it.coerceAtLeast(1) * 1000 }
+        val at = runCatching { java.time.ZonedDateTime.parse(text, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull()
+        return at?.let { (it - clock()).coerceAtLeast(1_000) } ?: 1_000
     }
 
     private fun durationSeconds(query: TrackQuery): Long? =
@@ -230,6 +243,6 @@ class LrclibClient(
 
     private companion object {
         const val MAX_ATTEMPTS = 3
-        const val MAX_RETRY_AFTER_SECONDS = 60L
+        const val MAX_INLINE_WAIT_MS = 60_000L
     }
 }

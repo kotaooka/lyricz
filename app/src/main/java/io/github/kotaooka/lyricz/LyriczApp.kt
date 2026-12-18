@@ -53,7 +53,7 @@ class LyriczApp : Application() {
         )
     }
 
-    val backups by lazy { io.github.kotaooka.lyricz.settings.BackupFiles(contentResolver, settings, repository) }
+    val backups by lazy { io.github.kotaooka.lyricz.settings.BackupFiles(contentResolver, settings, repository) { android.provider.Settings.canDrawOverlays(this) } }
     val floating = io.github.kotaooka.lyricz.overlay.FloatingSwitch()
     val shared by lazy { io.github.kotaooka.lyricz.ui.SharedViewModels(kotlinx.coroutines.MainScope()) }
 

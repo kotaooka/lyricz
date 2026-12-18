@@ -108,16 +108,16 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) : SeekM
         BackupSettings(it.keepScreenOn, it.translateByDefault, it.autoUpdateCheck, it.textSize, it.romanize, it.seekBlocked, it.tileOpensFloating, it.floatOnLeave)
     }
 
-    suspend fun restore(value: BackupSettings) {
+    suspend fun restore(value: BackupSettings, canFloat: Boolean) {
         context.dataStore.edit {
             it[keepScreenOnKey] = value.keepScreenOn
             it[translateKey] = value.translateByDefault
             it[autoUpdateKey] = value.autoUpdateCheck
             it[textSizeKey] = value.textSize.key
             it[romanizeKey] = value.romanize
-            it[seekBlockedKey] = value.seekBlocked
+            it[seekBlockedKey] = value.mergedSeekBlocked(it[seekBlockedKey].orEmpty())
             it[tileFloatingKey] = value.tileOpensFloating
-            it[floatOnLeaveKey] = value.floatOnLeave
+            it[floatOnLeaveKey] = value.floatOnLeave && canFloat
         }
     }
 

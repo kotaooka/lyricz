@@ -48,4 +48,7 @@ class HangulRomanizerTest {
         assertFalse(HangulRomanizer.hasHangul("Paper moons over Lisbon"))
         assertFalse(HangulRomanizer.hasHangul("ㅋㅋㅋ"))
     }
+
+    @Test
+    fun `ㄵの後のㅎはㅊにする`() = check("앉히다" to "anchida")
 }

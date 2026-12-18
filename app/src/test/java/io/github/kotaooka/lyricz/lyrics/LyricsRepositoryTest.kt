@@ -279,4 +279,31 @@ class LyricsRepositoryTest {
         assertEquals(0, source.asked.size)
         assertEquals(listOf(track(1) to chosen), repo.exportAll())
     }
+
+    @Test
+    fun `長さの違う版を出した曲で歌詞を選ぶか読み込むと次からはその歌詞を出す`() = runTest {
+        val source = FakeSource().apply { result = LyricsResult.Found(plain, exact = false) }
+        val repo = LyricsRepository(source, MemoryStore())
+        repo.lyricsFor(track(1))
+        repo.lyricsFor(track(2))
+        val chosen = Lyrics.Plain(listOf("chosen"))
+        repo.choose(track(1), chosen)
+        assertEquals(LyricsResult.Found(chosen), repo.lyricsFor(track(1)))
+        repo.importAll(listOf(track(2) to Saved(chosen, 1, chosen = true)))
+        assertEquals(LyricsResult.Found(chosen), repo.lyricsFor(track(2)))
+    }
+
+    @Test
+    fun `取りに行っている間に読み込んだ歌詞は取れた結果で上書きしない`() = runTest {
+        val store = MemoryStore()
+        val repo = LyricsRepository(FakeSource(), store)
+        val imported = Saved(Lyrics.Plain(listOf("imported")), 1, chosen = true, offsetMs = 1_500)
+        val fetching = async { repo.lyricsFor(track(1)) }
+        delay(50)
+        repo.importAll(listOf(track(1) to imported))
+        fetching.await()
+        assertEquals(imported, store.saved[track(1)])
+        assertEquals(LyricsResult.Found(Lyrics.Plain(listOf("imported"))), repo.lyricsFor(track(1)))
+        assertEquals(1_500, repo.offsetFor(track(1)))
+    }
 }

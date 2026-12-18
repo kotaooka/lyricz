@@ -75,7 +75,17 @@ class FileLyricsStore(
         dir.listFiles { f -> f.name.endsWith(".tmp") }?.forEach { it.delete() }
         val files = dir.listFiles { f -> f.name.endsWith(".json") } ?: return
         if (files.size <= maxEntries) return
-        files.sortedBy { it.lastModified() }.take(files.size - maxEntries).forEach { it.delete() }
+        var kept = 0
+        var removed = 0
+        for (file in files.sortedBy { it.lastModified() }) {
+            if (files.size - removed <= maxEntries + kept) break
+            val record = runCatching { json.decodeFromString<Record>(file.readText()) }.getOrNull()
+            if (record != null && (record.chosen || record.offsetMs != 0L)) {
+                kept++
+            } else if (file.delete()) {
+                removed++
+            }
+        }
     }
 
     private fun fileFor(query: TrackQuery): File {

@@ -100,6 +100,8 @@ class LyricsViewModel(
     private var translatedTarget: String? = null
     private var loadedQuery: TrackQuery? = null
     private var loadJob: Job? = null
+    private var waitJob: Job? = null
+    private var waitingQuery: TrackQuery? = null
     private var translateJob: Job? = null
     private var searchJob: Job? = null
     private var seekCheckJob: Job? = null
@@ -125,6 +127,10 @@ class LyricsViewModel(
     }
 
     fun refreshAccess() = feed.refresh()
+
+    fun reload() {
+        loadedQuery?.let { load(it) }
+    }
 
     fun retry() {
         loadedQuery?.let { load(it, refresh = true) }
@@ -251,25 +257,53 @@ class LyricsViewModel(
 
     private fun onFeed(feedState: FeedState) {
         when (feedState) {
-            FeedState.NoAccess -> _state.update { it.copy(screen = Screen.NeedsAccess) }
-            FeedState.Idle -> _state.update { it.copy(screen = Screen.Idle, track = null) }
+            FeedState.NoAccess -> {
+                cancelWait()
+                _state.update { it.copy(screen = Screen.NeedsAccess, track = null) }
+            }
+            FeedState.Idle -> {
+                cancelWait()
+                _state.update { it.copy(screen = Screen.Idle, track = null) }
+            }
             is FeedState.Playing -> {
                 _state.update {
                     it.copy(screen = Screen.Track, track = feedState.track, seekUnsupported = feedState.track.packageName in seekBlocked)
                 }
                 val query = feedState.track.query
-                if (query != loadedQuery) load(query)
+                if (query == loadedQuery || query == waitingQuery) return
+                if (query.durationMs == null) waitForDuration(query) else load(query)
             }
         }
     }
 
-    private fun load(query: TrackQuery, refresh: Boolean = false) {
-        loadedQuery = query
+    private fun waitForDuration(query: TrackQuery) {
+        clearForLoad()
+        loadedQuery = null
+        waitingQuery = query
+        waitJob = viewModelScope.launch {
+            delay(DURATION_WAIT_MS)
+            load(query)
+        }
+    }
+
+    private fun cancelWait() {
+        waitJob?.cancel()
+        waitJob = null
+        waitingQuery = null
+    }
+
+    private fun clearForLoad() {
+        cancelWait()
         loadJob?.cancel()
         translateJob?.cancel()
         searchJob?.cancel()
         seekCheckJob?.cancel()
         _state.update { it.copy(content = Content.Loading, translation = Translation.Off, offsetMs = 0, search = null, notice = null) }
+    }
+
+    private fun load(query: TrackQuery, refresh: Boolean = false) {
+        clearForLoad()
+        loadedQuery = query
         loadJob = viewModelScope.launch {
             val result = repository.lyricsFor(query, refresh)
             val content = contentOf(result)
@@ -316,6 +350,7 @@ class LyricsViewModel(
 
     private companion object {
         const val MAX_OFFSET_MS = 30_000L
+        const val DURATION_WAIT_MS = 1_000L
         const val SEEK_CHECK_MS = 2_000L
         const val SEEK_TOLERANCE_MS = 4_000L
         const val SEEK_END_MARGIN_MS = 5_000L

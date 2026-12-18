@@ -76,4 +76,12 @@ class UpdateCheckTest {
     fun `時計が戻っていたら確かめる`() {
         assertTrue(UpdatePolicy.shouldAutoCheck(enabled = true, lastCheckedMs = 5_000, nowMs = 1_000))
     }
+
+    @Test
+    fun `試しの版の後ろの注記は比べずに同じ番号のリリースを新しいとする`() {
+        assertTrue(Versions.isNewer("v1.7.0", "1.7.0-beta.1"))
+        assertTrue(Versions.isNewer("v1.7.1", "1.7.0-beta.1"))
+        assertFalse(Versions.isNewer("v1.6.0", "1.7.0-beta.1"))
+        assertFalse(Versions.isNewer("v1.7.0-beta.2", "1.7.0"))
+    }
 }

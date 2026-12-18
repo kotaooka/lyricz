@@ -52,6 +52,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.os.SystemClock
+import androidx.compose.runtime.mutableLongStateOf
 import io.github.kotaooka.lyricz.LyriczApp
 import io.github.kotaooka.lyricz.R
 
@@ -68,6 +70,7 @@ fun rememberFloatingStarter(opens: Boolean = true, onStarted: () -> Unit = {}, o
     }
     var guide by rememberSaveable { mutableStateOf(false) }
     var waiting by rememberSaveable { mutableStateOf(false) }
+    var waitingSince by rememberSaveable { mutableLongStateOf(0L) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { begin() }
     val proceed = {
         when (nextStep(context)) {
@@ -86,7 +89,11 @@ fun rememberFloatingStarter(opens: Boolean = true, onStarted: () -> Unit = {}, o
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME && waiting) {
                 waiting = false
-                if (Settings.canDrawOverlays(context)) latest() else cancelled()
+                when (FloatingSetup.afterPermission(Settings.canDrawOverlays(context), SystemClock.elapsedRealtime() - waitingSince)) {
+                    PermissionReturn.Start -> latest()
+                    PermissionReturn.Cancel -> cancelled()
+                    PermissionReturn.Ignore -> Unit
+                }
             }
         }
         owner.lifecycle.addObserver(observer)
@@ -96,6 +103,7 @@ fun rememberFloatingStarter(opens: Boolean = true, onStarted: () -> Unit = {}, o
         FloatingGuide(
             onOpen = {
                 guide = false
+                waitingSince = SystemClock.elapsedRealtime()
                 waiting = try {
                     context.startActivity(OverlayService.permissionIntent(context))
                     true

@@ -1,5 +1,7 @@
 package io.github.kotaooka.lyricz.nowplaying
 
+import android.view.KeyEvent
+
 import android.graphics.Bitmap
 import io.github.kotaooka.lyricz.lyrics.TrackQuery
 
@@ -25,12 +27,21 @@ data class NowPlaying(
     }
 }
 
-data class SessionState(val packageName: String, val isPlaying: Boolean)
+data class SessionState(val packageName: String, val isPlaying: Boolean, val hasTitle: Boolean = true)
+
+object PlayerKeys {
+    fun toggle(isPlaying: Boolean): Int = if (isPlaying) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY
+}
 
 object SessionPicker {
     const val QOBUZ = "com.qobuz.music"
 
-    fun pick(sessions: List<SessionState>, shown: String? = null): Int? {
+    fun pick(all: List<SessionState>, shown: String? = null): Int? {
+        val titled = all.withIndex().filter { it.value.hasTitle }
+        return choose(titled.map { it.value }, shown)?.let { titled[it].index }
+    }
+
+    private fun choose(sessions: List<SessionState>, shown: String?): Int? {
         sessions.indexOfFirst { it.packageName == QOBUZ && it.isPlaying }.takeIf { it >= 0 }?.let { return it }
         sessions.indexOfFirst { it.isPlaying }.takeIf { it >= 0 }?.let { return it }
         sessions.indexOfFirst { it.packageName == shown }.takeIf { it >= 0 }?.let { return it }

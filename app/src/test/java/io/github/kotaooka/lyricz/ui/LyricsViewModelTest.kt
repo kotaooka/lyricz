@@ -107,9 +107,11 @@ class LyricsViewModelTest {
         }
     }
 
+    private val repository by lazy { LyricsRepository(source, store, search = { searches += it; searchResult }) }
+
     private fun viewModel() = LyricsViewModel(
         feed,
-        LyricsRepository(source, store, search = { searches += it; searchResult }),
+        repository,
         translator,
         defaultTranslation,
         { target },
@@ -612,5 +614,45 @@ class LyricsViewModelTest {
         assertEquals(false, vm.state.value.seekUnsupported)
         vm.seekToLine(0)
         assertEquals(1, feed.sent.filterIsInstance<PlayerCommand.SeekTo>().size)
+    }
+
+    @Test
+    fun `長さが届く前の曲は少し待ち長さが届けば長さつきで一度だけ取りに行く`() = runTest(dispatcher) {
+        viewModel()
+        feed.state.value = FeedState.Playing(song().copy(durationMs = null))
+        advanceTimeBy(300)
+        feed.state.value = FeedState.Playing(song())
+        advanceUntilIdle()
+        assertEquals(listOf(TrackQuery("Paper Moons Over Lisbon", "The Harbor Lights", "Low Tide Letters", 214_000)), source.asked)
+    }
+
+    @Test
+    fun `長さが届かなければ待った後に長さなしで取りに行く`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song().copy(durationMs = null))
+        assertEquals(1, source.asked.size)
+        assertEquals(Content.Synced(synced.lines), vm.state.value.content)
+    }
+
+    @Test
+    fun `通知へのアクセスが無くなったら前の曲を残さない`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        feed.state.value = FeedState.NoAccess
+        advanceUntilIdle()
+        assertEquals(null, vm.state.value.track)
+    }
+
+    @Test
+    fun `読み込んだ後に読み直すと今の曲に読み込んだ歌詞とずらした時間を出す`() = runTest(dispatcher) {
+        val vm = viewModel()
+        play(song())
+        val query = TrackQuery("Paper Moons Over Lisbon", "The Harbor Lights", "Low Tide Letters", 214_000)
+        repository.importAll(listOf(query to Saved(Lyrics.Plain(listOf("imported")), 1, chosen = true, offsetMs = 1_500)))
+        vm.reload()
+        advanceUntilIdle()
+        assertEquals(Content.Plain(listOf("imported")), vm.state.value.content)
+        assertEquals(1_500L, vm.state.value.offsetMs)
+        assertEquals(1, source.asked.size)
     }
 }

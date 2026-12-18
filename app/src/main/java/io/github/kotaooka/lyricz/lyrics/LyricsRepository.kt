@@ -37,9 +37,9 @@ class LyricsRepository(
         when (fetched) {
             is LyricsResult.Found -> if (!fetched.exact) local.withLock { provisional[query] = fetched.lyrics } else {
                 if (!fetched.checked) rechecked += query
-                keep(query, Saved(fetched.lyrics, if (fetched.checked) clock() else 0, offsetMs = saved?.offsetMs ?: 0))
+                keepUnlessChanged(query, saved, Saved(fetched.lyrics, if (fetched.checked) clock() else 0, offsetMs = saved?.offsetMs ?: 0))?.let { return@withLock it }
             }
-            LyricsResult.NotFound -> keep(query, Saved(null, clock(), offsetMs = saved?.offsetMs ?: 0))
+            LyricsResult.NotFound -> keepUnlessChanged(query, saved, Saved(null, clock(), offsetMs = saved?.offsetMs ?: 0))?.let { return@withLock it }
             is LyricsResult.Failed -> Unit
         }
         fetched
@@ -60,7 +60,20 @@ class LyricsRepository(
         }
     }
 
-    suspend fun choose(query: TrackQuery, lyrics: Lyrics) = keep(query, Saved(lyrics, clock(), chosen = true))
+    private suspend fun keepUnlessChanged(query: TrackQuery, before: Saved?, next: Saved): LyricsResult? = writes.withLock {
+        val now = savedFor(query)
+        if (now == before) {
+            keepLocked(query, next)
+            null
+        } else {
+            now?.let(::resultOf)
+        }
+    }
+
+    suspend fun choose(query: TrackQuery, lyrics: Lyrics) {
+        local.withLock { provisional.remove(query) }
+        keep(query, Saved(lyrics, clock(), chosen = true))
+    }
 
     suspend fun offsetFor(query: TrackQuery): Long = savedFor(query)?.offsetMs ?: 0
 
@@ -74,6 +87,7 @@ class LyricsRepository(
     suspend fun unexportedCount(): Int = writes.withLock { store.unnamedCount() }
 
     suspend fun importAll(entries: List<Pair<TrackQuery, Saved>>) = writes.withLock {
+        local.withLock { entries.forEach { provisional.remove(it.first) } }
         entries.forEach { (query, saved) -> keepLocked(query, saved) }
     }
 
@@ -82,8 +96,7 @@ class LyricsRepository(
     private suspend fun savedFor(query: TrackQuery): Saved? {
         local.withLock { remembered[query] }?.let { return it }
         val read = store.read(query) ?: return null
-        local.withLock { remembered[query] = read }
-        return read
+        return local.withLock { remembered[query] ?: read.also { remembered[query] = it } }
     }
 
     private suspend fun keep(query: TrackQuery, saved: Saved) = writes.withLock { keepLocked(query, saved) }
