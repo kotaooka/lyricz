@@ -28,4 +28,12 @@ class FloatingSetupTest {
     fun `両方そろっていれば開く`() {
         assertEquals(FloatingStep.Start, FloatingSetup.next(canDraw = true, sdk = 36, notificationsAllowed = true, askedBefore = false))
     }
+
+    @Test
+    fun `許可の画面からすぐ戻れば小窓を開き許可が無ければやめ時間がたってからなら何もしない`() {
+        assertEquals(PermissionReturn.Start, FloatingSetup.afterPermission(canDraw = true, elapsedMs = 30_000))
+        assertEquals(PermissionReturn.Cancel, FloatingSetup.afterPermission(canDraw = false, elapsedMs = 30_000))
+        assertEquals(PermissionReturn.Ignore, FloatingSetup.afterPermission(canDraw = true, elapsedMs = 10 * 60_000))
+        assertEquals(PermissionReturn.Cancel, FloatingSetup.afterPermission(canDraw = false, elapsedMs = 10 * 60_000))
+    }
 }

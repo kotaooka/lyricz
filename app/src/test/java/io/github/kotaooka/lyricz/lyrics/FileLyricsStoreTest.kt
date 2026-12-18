@@ -119,4 +119,19 @@ class FileLyricsStoreTest {
         assertEquals(0, store.unnamedCount())
         assertEquals(listOf(track(1) to Saved(synced, 1)), store.entries())
     }
+
+    @Test
+    fun `選んだ歌詞やずらした時間のある曲は上限を超えても消さず普通の曲だけを古いものから消す`() = runTest {
+        val dir = folder.newFolder()
+        var now = 0L
+        val store = FileLyricsStore(dir, maxEntries = 1, clock = { now })
+        now = 1000; store.write(track(1), Saved(synced, now, chosen = true))
+        now = 2000; store.write(track(2), Saved(synced, now, offsetMs = 500))
+        now = 3000; store.write(track(3), Saved(synced, now))
+        now = 4000; store.write(track(4), Saved(synced, now))
+        assertEquals(Saved(synced, 1000, chosen = true), store.read(track(1)))
+        assertEquals(Saved(synced, 2000, offsetMs = 500), store.read(track(2)))
+        assertNull(store.read(track(3)))
+        assertEquals(Saved(synced, 4000), store.read(track(4)))
+    }
 }

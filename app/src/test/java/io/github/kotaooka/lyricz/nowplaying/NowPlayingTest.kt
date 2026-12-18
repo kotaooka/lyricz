@@ -44,4 +44,10 @@ class NowPlayingTest {
             track(playing = true).query,
         )
     }
+
+    @Test
+    fun `再生ボタンは表示と同じく再生中のときだけ一時停止を送り読み込み中などは再生を送る`() {
+        assertEquals(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE, PlayerKeys.toggle(isPlaying = true))
+        assertEquals(android.view.KeyEvent.KEYCODE_MEDIA_PLAY, PlayerKeys.toggle(isPlaying = false))
+    }
 }

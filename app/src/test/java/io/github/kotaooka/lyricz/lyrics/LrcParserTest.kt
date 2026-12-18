@@ -46,4 +46,12 @@ class LrcParserTest {
     fun `空の文字列からは何も作らない`() {
         assertEquals(emptyList<LyricLine>(), LrcParser.parse(""))
     }
+
+    @Test
+    fun `時刻の間の空白や先頭のBOMや1桁の秒や4桁以上の小数も読む`() {
+        assertEquals(
+            listOf(LyricLine(1_000, "folded"), LyricLine(5_000, "folded"), LyricLine(5_100, "single"), LyricLine(7_123, "long"), LyricLine(9_000, "bom")),
+            LrcParser.parse("[00:01.00] [00:05.00]folded\n[0:5.10]single\n[00:07.1234]long").plus(LrcParser.parse("\uFEFF[00:09.00]bom")).sortedBy { it.timeMs },
+        )
+    }
 }

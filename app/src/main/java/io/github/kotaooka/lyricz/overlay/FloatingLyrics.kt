@@ -67,7 +67,6 @@ fun FloatingLyrics(
     val shape = RoundedCornerShape(20.dp)
     Row(
         Modifier
-            .padding(horizontal = 12.dp)
             .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))

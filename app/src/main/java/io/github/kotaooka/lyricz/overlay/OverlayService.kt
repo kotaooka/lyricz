@@ -13,6 +13,10 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
+import android.app.AppOpsManager
+import android.content.res.Configuration
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.WindowManager
 import androidx.compose.ui.platform.ComposeView
@@ -54,11 +58,55 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         windowManager = getSystemService(WindowManager::class.java)
         val app = application as LyriczApp
         app.shared.acquire()
+        app.feed.refresh()
+        appOps.startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, permissionWatcher)
         lifecycleScope.launch { app.floating.windowShown.collect { applyShown(it) } }
     }
 
+    private val appOps by lazy { getSystemService(AppOpsManager::class.java) }
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val checkPermission = Runnable { if (!Settings.canDrawOverlays(this)) stopSelf() }
+    private val permissionWatcher = AppOpsManager.OnOpChangedListener { _, _ ->
+        mainHandler.removeCallbacks(checkPermission)
+        mainHandler.postDelayed(checkPermission, 500)
+    }
+    private var attached = false
+
     private fun applyShown(shown: Boolean) {
-        view?.visibility = if (shown) View.VISIBLE else View.GONE
+        val current = view ?: return
+        if (shown) attach(current) else detach(current)
+    }
+
+    private fun attach(current: View) {
+        if (attached) return
+        try {
+            windowManager.addView(current, params)
+            attached = true
+        } catch (e: RuntimeException) {
+            Log.w("Lyricz", "floating window not shown", e)
+            stopSelf()
+        }
+    }
+
+    private fun detach(current: View) {
+        if (!attached) return
+        attached = false
+        runCatching { windowManager.removeView(current) }
+    }
+
+    private fun margin() = (12 * resources.displayMetrics.density).toInt()
+
+    private fun fitWidth() {
+        params.width = resources.displayMetrics.widthPixels - 2 * margin()
+        params.x = margin()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val current = view ?: return
+        fitWidth()
+        params.y = params.y.coerceIn(0, (resources.displayMetrics.heightPixels - current.height).coerceAtLeast(0))
+        if (attached) windowManager.updateViewLayout(current, params)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -96,6 +144,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
             gravity = Gravity.TOP or Gravity.START
             y = prefs.getInt(KEY_Y, (metrics.heightPixels * 0.12f).toInt())
         }
+        fitWidth()
         val compose = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@OverlayService)
             setViewTreeSavedStateRegistryOwner(this@OverlayService)
@@ -114,14 +163,13 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
             }
         }
         view = compose
-        applyShown(app.floating.windowShown.value)
-        windowManager.addView(compose, params)
         _running.value = true
         LyricsTileService.refresh(this)
+        applyShown(app.floating.windowShown.value)
     }
 
     private fun moveBy(dy: Float) {
-        val current = view ?: return
+        val current = view?.takeIf { attached } ?: return
         val maxY = resources.displayMetrics.heightPixels - current.height
         params.y = (params.y + dy.toInt()).coerceIn(0, maxY.coerceAtLeast(0))
         windowManager.updateViewLayout(current, params)
@@ -157,7 +205,9 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
     }
 
     override fun onDestroy() {
-        view?.let { windowManager.removeView(it) }
+        mainHandler.removeCallbacks(checkPermission)
+        appOps.stopWatchingMode(permissionWatcher)
+        view?.let(::detach)
         view = null
         (application as LyriczApp).shared.release()
         _running.value = false
@@ -184,13 +234,18 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
 
         fun startOnLeave(context: Context) {
             try {
-                start(context)
+                launch(context)
             } catch (e: IllegalStateException) {
                 Log.w("Lyricz", "floating window not started", e)
             }
         }
 
         fun start(context: Context) {
+            (context.applicationContext as LyriczApp).floating.claimed()
+            launch(context)
+        }
+
+        private fun launch(context: Context) {
             if (!Settings.canDrawOverlays(context)) return
             if (Build.VERSION.SDK_INT >= 26) {
                 context.startForegroundService(Intent(context, OverlayService::class.java))

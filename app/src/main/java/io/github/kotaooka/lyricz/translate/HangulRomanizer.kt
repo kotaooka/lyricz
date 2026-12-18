@@ -120,6 +120,7 @@ object HangulRomanizer {
         if (init[next] == H) {
             val aspirated = when (f) {
                 1, 2, 3, 24 -> 0 to K
+                5 -> 4 to CH
                 9 -> 8 to K
                 22, 23 -> 0 to CH
                 7, 19, 20, 25 -> 0 to T

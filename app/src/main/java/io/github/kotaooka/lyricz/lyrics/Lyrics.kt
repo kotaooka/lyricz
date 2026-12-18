@@ -49,7 +49,10 @@ object SavedParts {
     }
 
     fun lyrics(kind: String, times: List<Long>, lines: List<String>): Lyrics? = when (kind) {
-        "synced" -> Lyrics.Synced(times.zip(lines) { t, l -> LyricLine(t, l) })
+        "synced" -> {
+            require(times.size == lines.size)
+            Lyrics.Synced(times.zip(lines) { t, l -> LyricLine(t, l) }.sortedBy { it.timeMs })
+        }
         "plain" -> Lyrics.Plain(lines)
         "instrumental" -> Lyrics.Instrumental
         "missing" -> null

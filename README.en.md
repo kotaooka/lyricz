@@ -40,7 +40,7 @@ The screenshots in this repository use made-up songs (such as Second-Day Curry /
 - With time-synced lyrics, the current line moves with the music. Tap a line to jump to it
 - "Translate" adds a translation under each line. Google ML Kit translates on your device, and the lyrics are never sent anywhere. The language is detected for each line, so lyrics that mix languages, such as Korean and English or English and Spanish, get both translated
 - If the timing is off, use "︙" > "Adjust timing" to shift it in 0.5 s steps. If the wrong lyrics appear or none are found, use "︙" > "Find other lyrics" to search LRCLIB and pick a result. Both are saved for each song
-- Lyrics that have been shown once are saved on your device and appear without a connection next time
+- Lyrics that have been shown once are saved on your device and appear without a connection next time (up to 500 songs without chosen lyrics or timing adjustments, replacing the oldest; songs with chosen lyrics or timing adjustments are never removed)
 - Long-press a line to copy it, or use "︙" > "Copy lyrics" to copy all of them. Translations are included when they are shown
 - The "Lyrics" Quick Settings tile opens a lyrics sheet over the app you're in. Pull it up a little for full screen, or down to close
 - "Float" in the bottom bar (or "︙" > "Show in floating window") floats the current and next lines over other apps and takes you back to the app you were using. Drag the floating window to move it, tap it to open Lyricz, and tap × to close it. It hides while Lyricz is open and returns to the same place when you leave

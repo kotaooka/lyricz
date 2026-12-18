@@ -4,7 +4,9 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.annotation.SuppressLint
 import android.os.Build
+import kotlinx.coroutines.runBlocking
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import io.github.kotaooka.lyricz.LyriczApp
@@ -13,7 +15,7 @@ import io.github.kotaooka.lyricz.overlay.FloatingActivity
 import io.github.kotaooka.lyricz.overlay.OverlayService
 
 class LyricsTileService : TileService() {
-    private val opensFloating get() = (application as LyriczApp).settings.settings.value.tileOpensFloating
+    private val opensFloating get() = runBlocking { (application as LyriczApp).settings.load().tileOpensFloating }
 
     override fun onStartListening() {
         qsTile?.apply {
@@ -36,10 +38,13 @@ class LyricsTileService : TileService() {
             val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             startActivityAndCollapse(pending)
         } else {
-            @Suppress("DEPRECATION")
-            startActivityAndCollapse(intent)
+            startOld(intent)
         }
     }
+
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("DEPRECATION")
+    private fun startOld(intent: Intent) = startActivityAndCollapse(intent)
 
     companion object {
         fun refresh(context: Context) {

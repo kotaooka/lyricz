@@ -11,6 +11,7 @@ class BackupFiles(
     private val resolver: ContentResolver,
     private val settings: SettingsStore,
     private val repository: LyricsRepository,
+    private val canFloat: () -> Boolean = { false },
 ) {
     sealed interface Outcome {
         data class Exported(val tracks: Int, val skipped: Int = 0) : Outcome
@@ -24,7 +25,8 @@ class BackupFiles(
         val backup = Backup(settings.backupSettings(), repository.exportAll())
         val text = backup.encode(System.currentTimeMillis())
         withContext(Dispatchers.IO) {
-            resolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+            val out = runCatching { resolver.openOutputStream(uri, "wt") }.getOrNull() ?: resolver.openOutputStream(uri, "w")
+            out!!.use { it.write(text.toByteArray()) }
         }
         Outcome.Exported(backup.tracks.size, repository.unexportedCount())
     }.getOrElse { if (it is CancellationException) throw it else Outcome.Failed }
@@ -44,7 +46,7 @@ class BackupFiles(
         }
         return runCatching {
             repository.importAll(backup.tracks)
-            settings.restore(backup.settings)
+            settings.restore(backup.settings, canFloat())
             Outcome.Imported(backup.tracks.size)
         }.getOrElse { Outcome.Failed }
     }

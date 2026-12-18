@@ -65,4 +65,12 @@ class FloatingSwitchTest {
         assertEquals(false, leave(screenOn = false))
         assertEquals(false, leave(rotating = true))
     }
+
+    @Test
+    fun `離れかけて始めた小窓をタイルやボタンで開き直したら戻っても止めない`() {
+        val switch = FloatingSwitch()
+        switch.leaving(true)
+        switch.claimed()
+        assertEquals(false, switch.returned())
+    }
 }

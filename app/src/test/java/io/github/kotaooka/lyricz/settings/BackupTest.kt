@@ -81,4 +81,21 @@ class BackupTest {
     fun `新しい版の形式は読まない`() {
         Backup.decode("""{"format":"lyricz-backup","version":2,"tracks":[]}""")
     }
+
+    @Test
+    fun `時刻と行の数が合わない曲は読み込まず時刻は順に並べる`() {
+        val text = Backup(BackupSettings(), listOf(
+            TrackQuery("A", "B", null, 1_000) to Saved(Lyrics.Synced(listOf(LyricLine(2_000, "two"), LyricLine(1_000, "one"))), 1),
+        )).encode(0)
+        val shuffled = text.replace("[2000,1000]", "[2000,1000]")
+        val broken = Backup.decode(text.replace("\"times\":[2000,1000]", "\"times\":[2000]"))
+        assertEquals(0, broken.tracks.size)
+        val sorted = Backup.decode(shuffled)
+        assertEquals(Lyrics.Synced(listOf(LyricLine(1_000, "one"), LyricLine(2_000, "two"))), sorted.tracks.single().second.lyrics)
+    }
+
+    @Test
+    fun `読み込みではこの端末で覚えたシークできないアプリを消さず足し合わせる`() {
+        assertEquals(setOf("a", "b"), BackupSettings(seekBlocked = setOf("b")).mergedSeekBlocked(setOf("a")))
+    }
 }

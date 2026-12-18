@@ -17,9 +17,11 @@ data class LatestRelease(val version: String, val url: String)
 
 object Versions {
     private fun parts(version: String): List<Int>? {
-        val numbers = version.trim().removePrefix("v").split(".")
+        val numbers = version.trim().removePrefix("v").substringBefore("-").split(".")
         return numbers.map { it.toIntOrNull() ?: return null }.takeIf { it.isNotEmpty() }
     }
+
+    private fun preRelease(version: String) = version.contains("-")
 
     fun isNewer(latest: String, current: String): Boolean {
         val a = parts(latest) ?: return false
@@ -29,7 +31,7 @@ object Versions {
             val y = b.getOrElse(i) { 0 }
             if (x != y) return x > y
         }
-        return false
+        return preRelease(current) && !preRelease(latest)
     }
 }
 

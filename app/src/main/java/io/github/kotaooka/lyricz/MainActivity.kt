@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        settingsRequested.value = intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)
+        if (savedInstanceState == null) settingsRequested.value = intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)
         enableEdgeToEdge()
         val app = application as LyriczApp
         app.shared.acquire()
@@ -99,7 +99,16 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             onExport = { uri -> app.appScope.launch { app.showBackupOutcome(app.backups.export(uri)) } },
-                            onImport = { uri -> app.appScope.launch { app.showBackupOutcome(app.backups.import(uri)) } },
+                            onImport = { uri ->
+                                app.appScope.launch {
+                                    val outcome = app.backups.import(uri)
+                                    if (outcome is io.github.kotaooka.lyricz.settings.BackupFiles.Outcome.Imported) {
+                                        withContext(Dispatchers.Main) { vm.reload() }
+                                        io.github.kotaooka.lyricz.tile.LyricsTileService.refresh(app)
+                                    }
+                                    app.showBackupOutcome(outcome)
+                                }
+                            },
                         )
                     }
                     state.screen == Screen.NeedsAccess -> PermissionScreen()
@@ -138,6 +147,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) settingsRequested.value = true
     }
 

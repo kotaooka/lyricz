@@ -21,6 +21,10 @@ class FloatingSwitch {
         return starting
     }
 
+    fun claimed() {
+        starting = false
+    }
+
     fun returned(): Boolean {
         val stop = starting
         starting = false

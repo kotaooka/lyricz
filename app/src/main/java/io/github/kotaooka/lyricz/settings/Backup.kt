@@ -21,7 +21,9 @@ data class BackupSettings(
     val seekBlocked: Set<String> = emptySet(),
     val tileOpensFloating: Boolean = false,
     val floatOnLeave: Boolean = false,
-)
+) {
+    fun mergedSeekBlocked(current: Set<String>): Set<String> = current + seekBlocked
+}
 
 sealed class BackupError : Exception() {
     class NotBackup : BackupError()
